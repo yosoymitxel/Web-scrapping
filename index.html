@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261125-1">
+<link rel="stylesheet" href="style.css?v=20261128-1">
 </head>
 <body>
 <noscript><p>Este panel necesita JavaScript. Si sos una IA o un script: los datos están en JSON, sin JavaScript. Guía completa: <a href="llms.html">llms.html</a> (o <a href="llms.txt">llms.txt</a>).</p>
@@ -117,72 +117,59 @@
   <p class="stamp s" id="atPt"></p>
  </section>
 
- <section id="v-tarjetas" class="view">
-  <div class="hero card-hero">
-   <h1>¿Dónde comprás?</h1>
-   <form id="tq" class="search big" role="search">
-    <svg class="ic"><use href="#i-search"/></svg>
-    <input name="q" placeholder="Comercio, tarjeta o banco" autocomplete="off" aria-label="Buscar por comercio, tarjeta o banco">
-   </form>
-   <div class="store-follow-controls" id="storeFollowControls" hidden>
-    <label class="sel"><span>Seguir por</span><select id="storeFollowDuration"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="0">Sin vencimiento</option></select></label>
-    <button class="btn sm" id="storeFollowAdd" type="button">Seguir este local</button>
-   </div>
-   <div class="srcs"><a id="tjt" class="link" href="https://tarjetea.com.py/stores" target="_blank" rel="noopener">Ver en Tarjeteá <svg class="ic"><use href="#i-link"/></svg></a><a class="link" id="promoPyLink" href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/" target="_blank" rel="noopener">Ver en PromoPY <svg class="ic"><use href="#i-link"/></svg></a><button class="btn sm ghost" id="refreshPromos" type="button" aria-label="Actualizar promociones bancarias">Actualizar</button></div>
-   <div class="chips" id="recent"></div>
-   <div class="chips" id="pType" aria-label="Tipo de beneficio"></div>
-   <div class="chips" id="myBanks" aria-label="Filtrar por banco"></div>
-   <div class="chips" id="pMall" aria-label="Filtrar por shopping"></div>
+  <section id="v-tarjetas" class="view">
+  <div class="buy-shell">
+   <h1>Compras</h1>
+   <nav class="buy-tabs" aria-label="Áreas de compras">
+    <button class="buy-tab" type="button" data-buy-view="stores" aria-pressed="true">Dónde comprar</button>
+    <button class="buy-tab" type="button" data-buy-view="products" aria-pressed="false">Qué comprar</button>
+   </nav>
   </div>
-  <div class="promos" id="promos"></div>
-
-  <section class="store-follow-section" id="storeFollowSection" hidden aria-labelledby="storeFollowTitle">
-   <div class="row-head"><h2 id="storeFollowTitle">Locales que sigo <span class="wish-count" id="storeFollowCount">0</span></h2></div>
-   <p class="mut store-follow-intro" id="storeFollowIntro"></p>
-   <div class="store-follow-list" id="storeFollowList"></div>
-  </section>
-
-  <section class="wish-section" id="wishSection" aria-labelledby="wishTitle">
-   <div class="wish-heading">
-    <div class="wish-heading-copy">
-     <h2 id="wishTitle">Mi wishlist <span id="wishCount" class="wish-count">0</span></h2>
-     <p>Seguí precios, compará tiendas y fijá el valor al que querés comprar.</p>
+  <section class="buy-panel" id="buy-stores" data-buy-panel="stores" aria-labelledby="buy-stores-title">
+   <div class="buy-panel-heading"><h2 id="buy-stores-title">Dónde comprar</h2><p>Buscá comercios, bancos y tarjetas para encontrar sus beneficios.</p></div>
+   <div class="hero card-hero">
+    <form id="tq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Comercio, tarjeta o banco" autocomplete="off" aria-label="Buscar por comercio, tarjeta o banco"></form>
+    <div class="store-follow-controls" id="storeFollowControls" hidden>
+     <label class="sel"><span>Seguir por</span><select id="storeFollowDuration"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="0">Sin vencimiento</option></select></label><button class="btn sm" id="storeFollowAdd" type="button">Seguir este local</button>
     </div>
-    <button class="btn sm" id="wishRefresh" type="button">Actualizar todos</button>
+    <div class="srcs"><a id="tjt" class="link" href="https://tarjetea.com.py/stores" target="_blank" rel="noopener">Ver en Tarjeteá <svg class="ic"><use href="#i-link"/></svg></a><a class="link" id="promoPyLink" href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/" target="_blank" rel="noopener">Ver en PromoPY <svg class="ic"><use href="#i-link"/></svg></a><button class="btn sm ghost" id="refreshPromos" type="button" aria-label="Actualizar promociones bancarias">Actualizar</button></div>
+    <div class="chips" id="recent"></div><div class="chips" id="pType" aria-label="Tipo de beneficio"></div><div class="chips" id="myBanks" aria-label="Filtrar por banco"></div><div class="chips" id="pMall" aria-label="Filtrar por shopping"></div>
    </div>
-   <div class="wish-stats" aria-label="Resumen de wishlist">
-    <div class="wish-stat"><small>En seguimiento</small><strong id="wishStatTotal">0</strong></div>
-    <div class="wish-stat"><small>Bajaron</small><strong id="wishStatDown">0</strong></div>
-    <div class="wish-stat"><small>Precio objetivo</small><strong id="wishStatTarget">0</strong></div>
-    <div class="wish-stat"><small>Revisar</small><strong id="wishStatReview">0</strong></div>
-   </div>
-   <div class="wish-toolbar" id="wishTools" hidden>
-    <label class="wish-search"><svg class="ic"><use href="#i-search"/></svg><input id="wishSearch" type="search" placeholder="Buscar producto o tienda" aria-label="Buscar en wishlist"></label>
-    <label class="sel">Estado <select id="wishFilter"><option value="all">Todos</option><option value="down">Bajaron</option><option value="target">Precio objetivo</option><option value="up">Subieron</option><option value="pending">Sin revisar</option><option value="missing">No encontrados</option><option value="error">Con errores</option></select></label>
-    <label class="sel">Orden <select id="wishSort"><option value="recent">Más recientes</option><option value="price">Menor precio</option><option value="drop">Mayor bajada</option><option value="name">Nombre</option><option value="checked">Última revisión</option></select></label>
-    <button class="chip" id="wishClear" type="button">Limpiar</button>
-   </div>
-   <p class="mut wish-statusline" id="wishStatus" aria-live="polite">Guardá un producto desde los resultados para empezar a seguirlo.</p>
-   <p class="mut wish-alert-hint" id="wishAlertHint"></p>
-   <div class="wish-empty" id="wishEmpty"><strong>Tu lista está vacía</strong><p>Buscá un producto y pulsá «Seguir precio». Después podrás comparar tiendas y fijar un precio objetivo.</p></div>
-   <div class="wish-list" id="productWishlist"></div>
+   <div class="buy-subheading"><h3>Promociones con tarjetas</h3></div>
+   <div class="promos" id="promos"></div>
+   <section class="store-follow-section" id="storeFollowSection" hidden aria-labelledby="storeFollowTitle">
+    <div class="row-head"><h3 id="storeFollowTitle">Locales que sigo <span class="wish-count" id="storeFollowCount">0</span></h3></div><p class="mut store-follow-intro" id="storeFollowIntro"></p><div class="store-follow-list" id="storeFollowList"></div>
+   </section>
   </section>
-
-  <div class="hero card-hero prod-hero">
-   <h1>¿Cuánto cuesta?</h1>
-   <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Ej: tv 55" autocomplete="off" aria-label="Producto"></form>
-   <div class="chips" id="pChips" aria-label="Filtrar por tienda"></div>
-   <div class="tools product-filters" id="pTools" hidden>
-    <label class="sel">Orden <select id="pSort"><option value="pa">Precio ↑</option><option value="pd">Precio ↓</option><option value="off">Mayor descuento</option><option value="n">Nombre</option></select></label>
-    <label class="sel">Categoría <select id="pCategory"><option value="">Todas</option></select></label>
-    <label class="price-filter">Desde ₲ <input id="pMinPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Mínimo" aria-label="Precio mínimo en guaraníes"></label>
-    <label class="price-filter">Hasta ₲ <input id="pMaxPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Máximo" aria-label="Precio máximo en guaraníes"></label>
-    <button class="chip" id="pOff" aria-pressed="false">Con descuento</button>
-    <span class="mut product-result-count" id="pResultCount" aria-live="polite"></span>
+  <section class="buy-panel" id="buy-products" data-buy-panel="products" aria-labelledby="buy-products-title" hidden>
+   <div class="buy-panel-heading"><h2 id="buy-products-title">Qué comprar</h2><p>Buscá un producto y compará precios entre tiendas.</p></div>
+   <div class="hero card-hero prod-hero">
+    <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Ej: Mini PC Geekom A7" autocomplete="off" aria-label="Buscar productos"></form>
+    <div class="chips" id="pChips" aria-label="Filtrar por tienda"></div>
+    <div class="tools product-filters" id="pTools" hidden>
+     <label class="sel">Orden <select id="pSort"><option value="pa">Precio ↑</option><option value="pd">Precio ↓</option><option value="off">Mayor descuento</option><option value="n">Nombre</option></select></label>
+     <label class="sel">Categoría <select id="pCategory"><option value="">Todas</option></select></label>
+     <label class="price-filter">Desde ₲ <input id="pMinPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Mínimo" aria-label="Precio mínimo en guaraníes"></label>
+     <label class="price-filter">Hasta ₲ <input id="pMaxPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Máximo" aria-label="Precio máximo en guaraníes"></label>
+     <button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span>
+    </div>
    </div>
-  </div>
-  <div class="pgrid" id="pres" hidden></div>
-  <div class="shops" id="plinks"></div>
+   <div class="pgrid" id="pres" hidden></div><div class="shops" id="plinks"></div>
+   <section class="wish-section" id="wishSection" aria-labelledby="wishTitle">
+    <div class="wish-heading"><div class="wish-heading-copy"><h3 id="wishTitle">Mi wishlist <span id="wishCount" class="wish-count">0</span></h3><p>Productos guardados, variaciones de precio y objetivos de compra.</p></div><button class="btn sm" id="wishRefresh" type="button">Actualizar todos</button></div>
+    <div class="wish-stats" aria-label="Resumen de wishlist">
+     <div class="wish-stat"><small>En seguimiento</small><strong id="wishStatTotal">0</strong></div><div class="wish-stat"><small>Bajaron</small><strong id="wishStatDown">0</strong></div><div class="wish-stat"><small>Precio objetivo</small><strong id="wishStatTarget">0</strong></div><div class="wish-stat"><small>Revisar</small><strong id="wishStatReview">0</strong></div>
+    </div>
+    <div class="wish-toolbar" id="wishTools" hidden>
+     <label class="wish-search"><svg class="ic"><use href="#i-search"/></svg><input id="wishSearch" type="search" placeholder="Buscar producto o tienda" aria-label="Buscar en wishlist"></label>
+     <label class="sel">Estado <select id="wishFilter"><option value="all">Todos</option><option value="down">Bajaron</option><option value="target">Precio objetivo</option><option value="up">Subieron</option><option value="pending">Sin revisar</option><option value="missing">No encontrados</option><option value="error">Con errores</option></select></label>
+     <label class="sel">Orden <select id="wishSort"><option value="recent">Más recientes</option><option value="price">Menor precio</option><option value="drop">Mayor bajada</option><option value="name">Nombre</option><option value="checked">Última revisión</option></select></label><button class="chip" id="wishClear" type="button">Limpiar</button>
+    </div>
+    <p class="mut wish-statusline" id="wishStatus" aria-live="polite">Guardá un producto desde los resultados para empezar a seguirlo.</p><p class="mut wish-alert-hint" id="wishAlertHint"></p>
+    <div class="wish-empty" id="wishEmpty"><strong>Tu lista está vacía</strong><p>Buscá un producto, guardalo desde los resultados y definí un precio objetivo para seguirlo.</p></div>
+    <div class="wish-list" id="productWishlist"></div>
+   </section>
+  </section>
  </section>
 </main>
 
@@ -216,6 +203,6 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=20261125-2"></script>
+<script type="module" src="app.js?v=20261128-1"></script>
 </body>
 </html>

@@ -388,6 +388,24 @@ a.chip { gap: 6px; }
 #pType, #pMall { margin-top: 4px; }
 .whit { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 0; color: var(--ac); font-weight: 600; font-size: 14px; }
 .whit .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+/* Compras: dos recorridos, una sola sección principal */
+.buy-shell { display:flex; align-items:center; justify-content:space-between; gap:16px 24px; margin:4px 0 24px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+.buy-shell > h1 { margin:0; font:800 clamp(26px,3vw,34px)/1.05 var(--display); letter-spacing:-.04em; }
+.buy-tabs { display:flex; align-items:center; gap:4px; max-width:100%; padding:4px; border:1px solid var(--line); border-radius:14px; background:var(--s1); }
+.buy-tab { min-height:42px; padding:8px 15px; border:0; border-radius:10px; background:transparent; color:var(--mut); font:600 14px var(--body); white-space:nowrap; cursor:pointer; transition:background .18s,color .18s; }
+.buy-tab:hover { color:var(--tx); }
+.buy-tab[aria-pressed="true"] { background:var(--s2); color:var(--tx); }
+.buy-panel { min-width:0; }
+.buy-panel[hidden] { display:none; }
+.buy-panel-heading { display:flex; align-items:baseline; gap:14px; margin:0 0 16px; }
+.buy-panel-heading h2 { margin:0; font:800 clamp(22px,2.5vw,28px)/1.15 var(--display); letter-spacing:-.035em; }
+.buy-panel-heading p { margin:0; color:var(--mut); font-size:13px; }
+.buy-subheading { margin:26px 0 12px; }
+.buy-subheading h3 { margin:0; font:600 16px/1.3 var(--body); }
+#buy-stores .card-hero, #buy-products .card-hero { margin-top:0; }
+#buy-stores .store-follow-section { margin-top:28px; }
+#buy-stores .store-follow-section .row-head { margin-bottom:12px; }
+
 /* Wishlist: seguimiento, comparaciones y objetivos de precio */
 .btn:disabled, .chip:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
 .pcard-link { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8px; color: inherit; }
@@ -420,9 +438,9 @@ a.chip { gap: 6px; }
 .wish-empty[hidden] { display: none; }
 .wish-empty strong { color: var(--tx); font-weight: 600; }
 .wish-empty p { margin: 5px 0 0; font-size: 13px; }
-.wish-list { columns: 3 320px; column-gap: 12px; }
+.wish-list { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); grid-auto-rows:8px; grid-auto-flow:row; align-content:start; gap:12px; }
 .wish-card, .store-follow-card { min-width: 0; align-content: start; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: var(--r); background: var(--s1); }
-.wish-card { display: inline-grid; width: 100%; break-inside: avoid; margin: 0 0 12px; vertical-align: top; transition: border-color .2s; }
+.wish-card { display:grid; align-self:start; width:100%; min-width:0; margin:0; transition:border-color .2s; }
 .wish-card-head { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 12px; }
 .wish-thumb { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 10px; overflow: hidden; background: var(--s2); }
 .wish-thumb img { width: 100%; height: 100%; object-fit: contain; }
@@ -461,12 +479,12 @@ a.chip { gap: 6px; }
 .wish-history-empty { color: var(--mut); font-size: 11px; }
 .wish-offers { display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--line); }
 .wish-offers > b { font-size: 12px; font-weight: 600; }
-.wish-offer { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; min-height: 44px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; transition: border-color .2s; }
+.wish-offer { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; min-height:44px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; transition:border-color .2s; }
 .wish-offer:hover { border-color: var(--mut); }
 .wish-offer > span { display: grid; gap: 1px; min-width: 0; }
 .wish-offer b { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
-.wish-offer small { color: var(--mut); font-size: 11px; }
-.wish-offer strong { flex: none; text-align: right; font: 700 13px var(--display); white-space: nowrap; }
+.wish-offer small { min-width:0; color:var(--mut); font-size:11px; line-height:1.35; overflow-wrap:anywhere; word-break:normal; }
+.wish-offer strong { min-width:0; text-align:right; font:700 13px var(--display); white-space:nowrap; }
 .wish-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
 .wish-card-footer small { min-width: 0; color: var(--mut); font-size: 11px; }
 .wish-card-actions { display: flex; flex: none; gap: 6px; }
@@ -475,7 +493,7 @@ a.chip { gap: 6px; }
 @media (max-width: 900px) {
   .wish-toolbar { grid-template-columns: minmax(0, 1fr) minmax(130px, .7fr); }
   .wish-search { grid-column: 1 / -1; }
-  .wish-list { columns: 2 300px; }
+  .wish-list { grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 }
 @media (max-width: 720px) {
   .wish-heading { align-items: start; }
@@ -484,7 +502,7 @@ a.chip { gap: 6px; }
   .wish-toolbar { grid-template-columns: minmax(0, 1fr); }
   .wish-search { grid-column: auto; }
   .wish-toolbar .sel select { max-width: 70%; }
-  .wish-list { columns: 1; }
+  .wish-list { grid-template-columns:minmax(0,1fr); }
   .wish-card { display: grid; }
 }
 @media (max-width: 480px) {
@@ -510,7 +528,7 @@ a.chip { gap: 6px; }
 .store-follow-deal strong { white-space: nowrap; color: var(--ac); font: 800 18px var(--display); }
 
 @media (max-width: 720px) {
-  .wish-list { columns: 1; }
+  .wish-list { grid-template-columns:minmax(0,1fr); }
 }
 
 @media (max-width: 480px) {
@@ -541,3 +559,13 @@ a.chip { gap: 6px; }
   .price-filter input { width: 58%; }
   .product-result-count { flex: 1 0 100%; margin-left: 0; }
 }
+
+@media (max-width: 720px) {
+  .buy-shell { align-items:stretch; flex-direction:column; gap:12px; }
+  .buy-tabs { width:100%; }
+  .buy-tab { flex:1; padding-inline:8px; }
+  .buy-panel-heading { display:grid; gap:5px; }
+  .wish-list { grid-template-columns:minmax(0,1fr); }
+}
+.wish-list--fallback { grid-auto-rows:auto; }
+.wish-list--fallback .wish-card { align-self:stretch; }

@@ -87,6 +87,21 @@ const route = () => {
 };
 addEventListener('hashchange', route);
 
+const setBuyArea = area => {
+  const activeArea = area === 'products' ? 'products' : 'stores';
+  document.querySelectorAll('[data-buy-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.buyPanel !== activeArea;
+  });
+  document.querySelectorAll('[data-buy-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.buyView === activeArea));
+  });
+};
+document.querySelector('.buy-tabs')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-buy-view]');
+  if (button) setBuyArea(button.dataset.buyView);
+});
+
+
 // Asphalt: el siguiente código en grande; un toque copia y abre el canje
 // Perfil privado en Supabase (RLS: cada uno ve lo suyo). Sin sesión, queda en el navegador.
 const SB = 'https://uxhftljmnljmtyynzyie.supabase.co', SBK = 'sb_publishable_-SUBO7VrZiXyeWFRoXzZ9Q_4Vm5xS3g';
@@ -783,7 +798,7 @@ const wishDate = value => {
 };
 const wishHistoryMarkup = w => {
   const history = (Array.isArray(w.history) ? w.history : []).filter(entry => Number(entry.price) > 0).slice(-12);
-  if (history.length < 2) return '<div class="wish-history"><div class="wish-history-copy"><b>Historial de precios</b><small>Se forma con las próximas revisiones</small></div><span class="wish-history-empty">Aún sin tendencia</span></div>';
+  if (history.length < 2) return '<div class="wish-history"><div class="wish-history-copy"><b>Historial de precios</b><small>Se completa con las próximas revisiones</small></div><span class="wish-history-empty">' + history.length + ' registro' + (history.length === 1 ? '' : 's') + '</span></div>';
   const values = history.map(entry => Number(entry.price));
   const min = Math.min(...values), max = Math.max(...values), range = Math.max(1, max - min);
   const bars = history.map(entry => {
@@ -808,9 +823,9 @@ const wishCard = w => {
     ? '<img src="' + esc(w.img) + '" alt="" width="58" height="58" data-ph="' + esc(w.name) + '" loading="lazy" referrerpolicy="no-referrer">'
     : esc((w.name || '?')[0].toUpperCase());
   const delta = savedPrice > 0 && currentPrice > 0 ? savedPrice - currentPrice : 0;
-  const deltaText = delta > 0 ? '<span class="wish-price-delta good">↓ ' + wishPrice(delta) + ' vs. al guardar</span>'
-    : delta < 0 ? '<span class="wish-price-delta warn">↑ ' + wishPrice(Math.abs(delta)) + ' vs. al guardar</span>'
-    : '<span class="wish-price-delta">Sin variación</span>';
+  const deltaText = delta > 0 ? '<span class="wish-price-delta good" aria-label="Bajó frente al precio guardado">↓ ' + wishPrice(delta) + '</span>'
+    : delta < 0 ? '<span class="wish-price-delta warn" aria-label="Subió frente al precio guardado">↑ ' + wishPrice(Math.abs(delta)) + '</span>'
+    : '';
   const targetNote = !targetPrice ? 'Sin objetivo configurado'
     : currentPrice <= targetPrice ? 'Objetivo alcanzado'
     : 'Faltan ' + wishPrice(currentPrice - targetPrice);
@@ -836,6 +851,30 @@ const wishCard = w => {
     '<div class="wish-card-footer"><small>' + esc(latest.error ? 'Falló la revisión: ' + latest.error : updated) + '</small>' +
     '<div class="wish-card-actions"><button class="chip" type="button" data-wish-refresh="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Revisando…' : 'Actualizar') + '</button><button class="chip" type="button" data-wish-remove="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>Quitar</button></div></div>' +
   '</article>';
+};
+let wishlistGridObserver = null;
+const layoutWishlistGrid = () => {
+  const grid = $('productWishlist');
+  wishlistGridObserver?.disconnect();
+  if (!('ResizeObserver' in window)) {
+    grid.classList.add('wish-list--fallback');
+    return;
+  }
+  grid.classList.remove('wish-list--fallback');
+  const cards = grid.querySelectorAll('.wish-card');
+  if (!cards.length) return;
+  wishlistGridObserver = new ResizeObserver(entries => {
+    const styles = getComputedStyle(grid);
+    const rowSize = Math.max(1, parseFloat(styles.gridAutoRows) || 8);
+    const rowGap = Math.max(0, parseFloat(styles.rowGap) || 12);
+    entries.forEach(entry => {
+      const size = Array.isArray(entry.borderBoxSize) ? entry.borderBoxSize[0] : entry.borderBoxSize;
+      const height = size?.blockSize || entry.target.getBoundingClientRect().height;
+      const span = Math.max(1, Math.ceil((height + rowGap) / (rowSize + rowGap)));
+      entry.target.style.gridRowEnd = 'span ' + span;
+    });
+  });
+  cards.forEach(card => wishlistGridObserver.observe(card));
 };
 const drawWishlist = status => {
   const items = profile.productWishlist || [], states = items.map(w => wishState(w));
@@ -870,6 +909,7 @@ const drawWishlist = status => {
   visible.sort(sorters[wishlistView.sort] || sorters.recent);
   $('productWishlist').innerHTML = visible.length ? visible.map(wishCard).join('')
     : items.length ? '<div class="wish-filter-empty">No hay productos que coincidan. Cambiá el filtro o limpiá la búsqueda.</div>' : '';
+  layoutWishlistGrid();
   if (status !== undefined) $('wishStatus').textContent = status;
   else if (wishlistSyncError) $('wishStatus').textContent = 'La wishlist está en este dispositivo, pero no se pudo sincronizar: ' + wishlistSyncError;
   else $('wishStatus').textContent = items.length ? 'Las revisiones automáticas se realizan cada 3 horas.' : 'Guardá productos desde los resultados para empezar a seguirlos.';
@@ -1221,7 +1261,7 @@ $('pq').onsubmit = async e => {
   drawProd(); reveal('#pres .pcard');
 };
 // ?q=producto abre Tarjetas con la búsqueda de precios hecha (enlace compartible)
-{ const q = new URLSearchParams(location.search).get('q'); if (q) { if (location.hash !== '#tarjetas') location.hash = 'tarjetas'; $('pq').q.value = q; $('pq').requestSubmit(); } }
+{ const q = new URLSearchParams(location.search).get('q'); if (q) { if (location.hash !== '#tarjetas') location.hash = 'tarjetas'; setBuyArea('products'); $('pq').q.value = q; $('pq').requestSubmit(); } }
 
 const watch = await load('watch');
 const onSale = (watch.items || []).filter(w => w.off);
