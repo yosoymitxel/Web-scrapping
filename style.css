@@ -95,8 +95,8 @@ main { padding-top: 12px; padding-bottom: 120px; }
 .hero { position: relative; display: block; border-radius: 24px; overflow: hidden; background: var(--s1); border: 1px solid var(--line); margin-top: 8px; isolation: isolate; }
 
 /* Asphalt */
-.code-hero { padding: 36px 32px; display: grid; gap: 18px; background:
-  radial-gradient(120% 140% at 100% 0%, var(--ac-dim), transparent 55%), var(--s1); }
+.code-hero { padding: 36px 32px; display: grid; gap: 18px; background: var(--ac-c); color: var(--ac-onc); border-color: transparent; }
+.code-hero .tagline, .code-hero .reward { color: inherit !important; opacity: .8; }
 .code-hero .big { font: 800 clamp(34px, 9vw, 72px)/1 var(--display); letter-spacing: -.035em; word-break: break-all; }
 .code-hero .reward { color: var(--mut); max-width: 60ch; }
 .code-hero .act { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -160,7 +160,7 @@ s { opacity: .7; }
 .go a:hover { color: var(--tx); }
 
 /* Tarjetas */
-.card-hero { padding: 40px 32px; display: grid; gap: 18px; background: radial-gradient(100% 120% at 0% 0%, var(--ac-dim), transparent 60%), var(--s1); }
+.card-hero { padding: 24px; display: grid; gap: 14px; background: var(--s1); }
 .card-hero h1 { font-size: clamp(30px, 6vw, 48px); }
 .search.big { border-radius: 18px; padding: 0 18px; background: var(--bg); }
 .search.big input { padding: 16px 0; font-size: 18px; }
@@ -191,7 +191,8 @@ s { opacity: .7; }
   .fx span { display: block !important; font-size: 11px; line-height: 1; }
   .fx b { line-height: 1.1; }
   .conv { margin-right: auto; }
-  .code-hero, .card-hero { padding: 28px 20px; border-radius: 20px; }
+  .code-hero { padding: 28px 20px; border-radius: 20px; }
+  .card-hero { padding: 16px; border-radius: 20px; }
   .game-hero { min-height: 300px; padding: 20px; border-radius: 20px; }
   .rail { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
   .codes { grid-template-columns: 1fr; }
@@ -564,17 +565,10 @@ a.chip { gap: 6px; }
 
 /* Filtros de búsqueda de productos */
 #pTools { align-items: center; }
-.price-filter { display: inline-flex; align-items: center; gap: 7px; color: var(--mut); font-size: 14px; white-space: nowrap; }
-.price-filter input { width: 124px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--s1); color: var(--tx); font: inherit; font-variant-numeric: tabular-nums; }
-.price-filter input:focus { outline: 2px solid var(--ac); outline-offset: 2px; }
 .product-result-count { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   #pTools { align-items: center; }
-  #pTools .sel { flex: 1 1 calc(50% - 8px); justify-content: space-between; }
-  #pTools .sel select { max-width: 58%; min-width: 0; }
-  .price-filter { flex: 1 1 calc(50% - 8px); justify-content: space-between; }
-  .price-filter input { width: 58%; }
-  .product-result-count { flex: 1 0 100%; margin-left: 0; }
+      .product-result-count { flex: 1 0 100%; margin-left: 0; }
 }
 
 @media (max-width: 720px) {
@@ -647,3 +641,65 @@ a.chip { gap: 6px; }
 .wish-add.just { animation: pop .35s var(--ease-out); }
 @keyframes pop { 40% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .toast, .sheet[open], .view.on, .buy-panel:not([hidden]) { animation: none !important; } }
+
+/* Tonos por sección: contenedores tonales en lugar de degradados */
+.card-hero { border-color: transparent; }
+.search.big { background: var(--bg); border-color: var(--line); }
+.search.big:focus-within { border-color: var(--ac); box-shadow: 0 0 0 3px var(--ac-dim); }
+.search.big .ic { color: var(--ac); }
+.empty { background: color-mix(in srgb, var(--ac-c) 35%, transparent); border-color: color-mix(in srgb, var(--ac) 30%, var(--line)); }
+.empty.err { background: color-mix(in srgb, var(--warn-c) 45%, transparent); }
+.skel { background: linear-gradient(90deg, var(--s1), color-mix(in srgb, var(--ac-c) 60%, var(--s1)), var(--s1)); background-size: 200% 100%; }
+.pcard.is-wished { border-color: var(--ac); background: color-mix(in srgb, var(--ac-c) 30%, var(--s1)); }
+.wish-add[aria-pressed="true"] { background: var(--ac-c); color: var(--ac-onc); border-color: transparent; }
+#pRecent .chip, #recent .chip { min-height: 36px; padding: 4px 12px; background: var(--s2); border-color: transparent; color: var(--tx); font-size: 13px; }
+#pRecent:empty { display: none; }
+.wish-count { background: var(--ac-c); color: var(--ac-onc); }
+
+/* Stats de seguimiento = filtros */
+.wish-stat { text-align: left; font: inherit; color: var(--tx); cursor: pointer; border: 1px solid transparent; background: var(--s1); transition: background .2s var(--ease), border-color .2s, transform .16s var(--ease); }
+.wish-stat:hover { border-color: var(--line); }
+.wish-stat:active { transform: scale(.97); }
+.wish-stat[aria-pressed="true"] { background: var(--ac-c); color: var(--ac-onc); }
+.wish-stat.good[aria-pressed="true"] { background: var(--green-c); color: var(--green-onc); }
+.wish-stat.target[aria-pressed="true"] { background: var(--amber-c); color: var(--amber-onc); }
+.wish-stat.warn[aria-pressed="true"] { background: var(--red-c); color: var(--red-onc); }
+.wish-stat[aria-pressed="true"] small, .wish-stat[aria-pressed="true"] strong { color: inherit; }
+.wish-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wish-heading h2 { flex: 1 1 auto; }
+.wish-heading .btn { width: auto !important; }
+
+/* Selects: etiqueta arriba, campo a lo ancho, misma altura */
+.fsel { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--mut); }
+.fsel select { width: 100%; min-height: 44px; padding: 0 36px 0 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 16px no-repeat; color: var(--tx); font: inherit; font-size: 15px; appearance: none; -webkit-appearance: none; }
+.fsel select:focus { outline: 2px solid var(--ac); outline-offset: 1px; }
+.fsel.inline { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.fsel.inline select { width: auto; }
+.product-filters { display: grid; gap: 14px; }
+.product-filters[hidden] { display: none; }
+.sel-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.filter-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.filter-foot .product-result-count { margin-left: auto; }
+.wish-toolbar { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+.wish-toolbar .wish-search { align-self: end; }
+@media (max-width: 720px) {
+  .wish-toolbar { grid-template-columns: 1fr 1fr; }
+  .wish-toolbar .wish-search { grid-column: 1 / -1; }
+  .wish-toolbar #wishClear { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* Rango de precio doble */
+.range { display: grid; gap: 6px; }
+.range[hidden] { display: none; }
+.range-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); }
+.range-head output { color: var(--tx); font-weight: 600; font-variant-numeric: tabular-nums; }
+.range-track { position: relative; height: 44px; }
+.range-track::before { content: ""; position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 2px; background: var(--s3); }
+.range-fill { position: absolute; top: 20px; height: 4px; border-radius: 2px; background: var(--ac); }
+.range-track input { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.range-track input::-webkit-slider-runnable-track { background: none; border: 0; }
+.range-track input::-moz-range-track { background: none; border: 0; }
+.range-track input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 0; border-radius: 50%; background: var(--ac); border: 3px solid var(--s1); box-shadow: 0 1px 3px rgb(0 0 0 / .35); cursor: grab; transition: transform .15s var(--ease); }
+.range-track input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--ac); border: 3px solid var(--s1); cursor: grab; }
+.range-track input:active::-webkit-slider-thumb { transform: scale(1.15); cursor: grabbing; }
+.range-track input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--ac-dim); outline-offset: 2px; }

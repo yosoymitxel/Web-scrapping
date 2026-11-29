@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261129-1">
+<link rel="stylesheet" href="style.css?v=20261129-2">
 </head>
 <body>
 <noscript><p>Este panel necesita JavaScript. Si sos una IA o un script: los datos están en JSON, sin JavaScript. Guía completa: <a href="llms.html">llms.html</a> (o <a href="llms.txt">llms.txt</a>).</p>
@@ -138,25 +138,31 @@
   <section class="buy-panel" id="buy-products" data-buy-panel="products" aria-labelledby="buyTitle">
    <div class="hero card-hero prod-hero">
     <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Producto, marca o modelo" autocomplete="off" aria-label="Buscar productos"></form>
+    <div class="chips" id="pRecent" aria-label="Búsquedas recientes"></div>
     <div class="chips" id="pChips" aria-label="Filtrar por tienda"></div>
-    <div class="tools product-filters" id="pTools" hidden>
-     <label class="sel">Orden <select id="pSort"><option value="pa">Precio ↑</option><option value="pd">Precio ↓</option><option value="off">Mayor descuento</option><option value="n">Nombre</option></select></label>
-     <label class="sel">Categoría <select id="pCategory"><option value="">Todas</option></select></label>
-     <label class="price-filter">Desde ₲ <input id="pMinPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Mín." aria-label="Precio mínimo en guaraníes"></label>
-     <label class="price-filter">Hasta ₲ <input id="pMaxPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Máx." aria-label="Precio máximo en guaraníes"></label>
-     <button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button>
+    <div class="product-filters" id="pTools" hidden>
+     <div class="sel-row">
+      <label class="fsel"><span>Orden</span><select id="pSort"><option value="pa">Precio ↑</option><option value="pd">Precio ↓</option><option value="off">Mayor descuento</option><option value="n">Nombre</option></select></label>
+      <label class="fsel"><span>Categoría</span><select id="pCategory"><option value="">Todas</option></select></label>
+     </div>
+     <div class="range" id="pRange">
+      <div class="range-head"><span>Precio</span><output id="pRangeOut"></output></div>
+      <div class="range-track"><i class="range-fill" id="pRangeFill"></i><input id="pMinR" type="range" min="0" max="1000" step="1" value="0" aria-label="Precio mínimo"><input id="pMaxR" type="range" min="0" max="1000" step="1" value="1000" aria-label="Precio máximo"></div>
+      <input id="pMinPrice" type="hidden"><input id="pMaxPrice" type="hidden">
+     </div>
+     <div class="filter-foot"><button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button></div>
     </div>
    </div>
    <div class="pgrid" id="pres" hidden></div><div class="shops" id="plinks"></div>
    <section class="wish-section" id="wishSection" aria-labelledby="wishTitle">
     <div class="wish-heading"><h2 id="wishTitle">Precios que sigo <span id="wishCount" class="wish-count">0</span></h2><button class="btn sm" id="wishRefresh" type="button">Revisar todos</button></div>
-    <div class="wish-stats" aria-label="Resumen">
-     <div class="wish-stat"><small>Siguiendo</small><strong id="wishStatTotal">0</strong></div><div class="wish-stat good"><small>Bajaron</small><strong id="wishStatDown">0</strong></div><div class="wish-stat target"><small>En objetivo</small><strong id="wishStatTarget">0</strong></div><div class="wish-stat warn"><small>Por revisar</small><strong id="wishStatReview">0</strong></div>
+    <div class="wish-stats" role="group" aria-label="Filtrar por estado">
+     <button type="button" class="wish-stat" data-wf="all" aria-pressed="true"><small>Siguiendo</small><strong id="wishStatTotal">0</strong></button><button type="button" class="wish-stat good" data-wf="down" aria-pressed="false"><small>Bajaron</small><strong id="wishStatDown">0</strong></button><button type="button" class="wish-stat target" data-wf="target" aria-pressed="false"><small>En objetivo</small><strong id="wishStatTarget">0</strong></button><button type="button" class="wish-stat warn" data-wf="review" aria-pressed="false"><small>Por revisar</small><strong id="wishStatReview">0</strong></button>
     </div>
     <div class="wish-toolbar" id="wishTools" hidden>
      <label class="wish-search"><svg class="ic"><use href="#i-search"/></svg><input id="wishSearch" type="search" placeholder="Producto o tienda" aria-label="Buscar en seguimiento"></label>
-     <label class="sel">Estado <select id="wishFilter"><option value="all">Todos</option><option value="down">Bajaron</option><option value="target">En objetivo</option><option value="up">Subieron</option><option value="pending">Sin revisar</option><option value="missing">No encontrados</option><option value="error">Con errores</option></select></label>
-     <label class="sel">Orden <select id="wishSort"><option value="recent">Más recientes</option><option value="price">Menor precio</option><option value="drop">Mayor bajada</option><option value="name">Nombre</option><option value="checked">Última revisión</option></select></label><button class="chip" id="wishClear" type="button">Limpiar</button>
+     <label class="fsel"><span>Estado</span><select id="wishFilter"><option value="all">Todos</option><option value="down">Bajaron</option><option value="target">En objetivo</option><option value="review">Por revisar</option><option value="up">Subieron</option><option value="pending">Sin revisar</option><option value="missing">No encontrados</option><option value="error">Con errores</option></select></label>
+     <label class="fsel"><span>Orden</span><select id="wishSort"><option value="recent">Más recientes</option><option value="price">Menor precio</option><option value="drop">Mayor bajada</option><option value="name">Nombre</option><option value="checked">Última revisión</option></select></label><button class="link" id="wishClear" type="button" hidden>Limpiar</button>
     </div>
     <p class="mut wish-statusline" id="wishStatus" aria-live="polite"></p><p class="mut wish-alert-hint" id="wishAlertHint"></p>
     <div class="wish-empty" id="wishEmpty"><strong>Nada en seguimiento</strong><p>Tocá «Seguir precio» en un resultado.</p></div>
@@ -168,7 +174,7 @@
     <form id="tq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Local, banco o tarjeta" autocomplete="off" aria-label="Buscar por local, banco o tarjeta"></form>
     <div class="chips" id="recent"></div><div class="chips" id="pType" aria-label="Tipo de beneficio"></div><div class="chips" id="myBanks" aria-label="Filtrar por banco"></div><div class="chips" id="pMall" aria-label="Filtrar por shopping"></div>
     <div class="store-follow-controls" id="storeFollowControls" hidden>
-     <button class="btn sm" id="storeFollowAdd" type="button">Seguir</button><label class="sel"><span>por</span><select id="storeFollowDuration"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="0">siempre</option></select></label>
+     <button class="btn sm" id="storeFollowAdd" type="button">Seguir</button><label class="fsel inline"><span>por</span><select id="storeFollowDuration"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="0">siempre</option></select></label>
     </div>
     <div class="srcs"><a id="tjt" class="link" href="https://tarjetea.com.py/stores" target="_blank" rel="noopener">Tarjeteá<svg class="ic"><use href="#i-link"/></svg></a><a class="link" id="promoPyLink" href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/" target="_blank" rel="noopener">PromoPY<svg class="ic"><use href="#i-link"/></svg></a><button class="link share" type="button" data-share hidden id="storeShare"><svg class="ic"><use href="#i-share"/></svg>Compartir</button><button class="btn sm ghost" id="refreshPromos" type="button" aria-label="Actualizar promociones">Actualizar</button></div>
    </div>
@@ -210,6 +216,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
-<script type="module" src="app.js?v=20261129-1"></script>
+<script type="module" src="app.js?v=20261129-2"></script>
 </body>
 </html>

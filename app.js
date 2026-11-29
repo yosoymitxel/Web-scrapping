@@ -648,7 +648,7 @@ const drawStoreFollowButton = () => {
   const name = lastStoreName;
   const followed = name && followedStoreFor(name);
   $('storeFollowControls').hidden = !name;
-  $('storeFollowDuration').closest('.sel').hidden = !!followed;
+  $('storeFollowDuration').closest('.fsel').hidden = !!followed;
   $('storeFollowAdd').textContent = followed ? 'Dejar de seguir' : 'Seguir «' + name + '»';
   $('storeShare').hidden = !lastQ;
   $('storeFollowAdd').classList.toggle('ghost', !!followed);
@@ -975,6 +975,8 @@ const drawWishlist = status => {
   $('wishStatDown').textContent = String(count('down'));
   $('wishStatTarget').textContent = String(count('target'));
   $('wishStatReview').textContent = String(count('pending') + count('missing') + count('error'));
+  document.querySelectorAll('[data-wf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wf === wishlistView.filter)));
+  $('wishClear').hidden = wishlistView.filter === 'all' && !wishlistView.search && wishlistView.sort === 'recent';
   $('wishTools').hidden = !items.length;
   $('wishEmpty').hidden = !!items.length;
   $('wishRefresh').disabled = !items.length || wishlistRefreshingAll || wishlistBusyIds.size > 0;
@@ -985,6 +987,7 @@ const drawWishlist = status => {
     const offers = Array.isArray(w.latest?.offers) ? w.latest.offers : [];
     const haystack = [w.name,w.shop,w.query,w.latest?.matched?.shop,...offers.map(offer => offer.shop)].join(' ').toLocaleLowerCase('es');
     const stateMatch = wishlistView.filter === 'all' || state === wishlistView.filter
+      || (wishlistView.filter === 'review' && ['pending','missing','error'].includes(state))
       || (wishlistView.filter === 'down' && wishSavedDrop(w) > 0)
       || (wishlistView.filter === 'up' && wishCurrentPrice(w) > Number(w.price));
     return stateMatch && (!search || haystack.includes(search));
@@ -1098,6 +1101,41 @@ const drawProd = (preservePage = false) => {
   syncURL();
 };
 const findWishlistProduct = findWishlistMatch;
+const recentProd = store.get('recentProd');
+const drawRecentProd = () => $('pRecent').innerHTML = recentProd.map(r => `<button class="chip" type="button" data-q="${esc(r)}">${esc(r)}</button>`).join('');
+const rememberProd = q => {
+  const k = q.toLocaleLowerCase('es');
+  recentProd.splice(0, recentProd.length, q, ...recentProd.filter(r => r.toLocaleLowerCase('es') !== k).slice(0, 7));
+  store.set('recentProd', recentProd); drawRecentProd();
+};
+$('pRecent').onclick = e => { const q = e.target.closest('[data-q]')?.dataset.q; if (q) { $('pq').q.value = q; $('pq').requestSubmit(); } };
+drawRecentProd();
+// Rango de precio: dos sliders sobre una pista, escala logarítmica (los precios van de miles a decenas de millones)
+let priceLo = 0, priceHi = 0;
+const toPrice = v => Math.round(Math.exp(Math.log(priceLo) + (Math.log(priceHi) - Math.log(priceLo)) * v / 1000) / 1000) * 1000;
+const toPos = n => priceHi > priceLo ? Math.round(1000 * (Math.log(n) - Math.log(priceLo)) / (Math.log(priceHi) - Math.log(priceLo))) : 0;
+const shortGs = n => n >= 1e6 ? '₲ ' + (n / 1e6).toLocaleString('es-PY', { maximumFractionDigits: 1 }) + ' M' : '₲ ' + Math.round(n / 1e3).toLocaleString('es-PY') + ' mil';
+const paintRange = () => {
+  const a = +$('pMinR').value, b = +$('pMaxR').value;
+  $('pRangeFill').style.left = a / 10 + '%'; $('pRangeFill').style.right = (100 - b / 10) + '%';
+  $('pRangeOut').textContent = priceHi ? shortGs(a ? toPrice(a) : priceLo) + ' – ' + shortGs(b < 1000 ? toPrice(b) : priceHi) : '';
+};
+const setRangeBounds = items => {
+  const ps = items.map(p => p.price).filter(n => n > 0);
+  priceLo = Math.max(1000, Math.min(...ps)); priceHi = Math.max(priceLo + 1000, Math.max(...ps));
+  const mn = +$('pMinPrice').value, mx = +$('pMaxPrice').value;
+  $('pMinR').value = mn ? Math.max(0, toPos(mn)) : 0;
+  $('pMaxR').value = mx ? Math.min(1000, toPos(mx)) : 1000;
+  $('pRange').hidden = ps.length < 2;
+  paintRange();
+};
+const onRange = which => {
+  let a = +$('pMinR').value, b = +$('pMaxR').value;
+  if (a > b - 20) { if (which === 'min') $('pMinR').value = a = Math.max(0, b - 20); else $('pMaxR').value = b = Math.min(1000, a + 20); }
+  $('pMinPrice').value = a > 0 ? toPrice(a) : '';
+  $('pMaxPrice').value = b < 1000 ? toPrice(b) : '';
+  paintRange(); drawProd();
+};
 const runWithLimit = async (items, limit, task) => {
   let cursor = 0;
   const workers = Array.from({length:Math.min(limit,items.length)}, async () => {
@@ -1280,7 +1318,12 @@ $('productWishlist').addEventListener('click', async e => {
 $('wishRefresh').onclick = () => refreshProductWishlist();
 $('productWishlist').addEventListener('click', e => { if (e.target.closest('[data-wish-reset]')) $('wishClear').click(); });
 $('wishSearch').oninput = () => { wishlistView.search = $('wishSearch').value.trim().toLocaleLowerCase('es'); drawWishlist(); };
-$('wishFilter').onchange = () => { wishlistView.filter = $('wishFilter').value; drawWishlist(); };
+$('wishFilter').onchange = () => { wishlistView.filter = $('wishFilter').value; drawWishlist(); reveal('#productWishlist .wish-card'); };
+document.querySelector('.wish-stats').onclick = e => {
+  const f = e.target.closest('[data-wf]')?.dataset.wf; if (!f) return;
+  wishlistView.filter = wishlistView.filter === f && f !== 'all' ? 'all' : f;
+  $('wishFilter').value = wishlistView.filter; drawWishlist(); reveal('#productWishlist .wish-card');
+};
 $('wishSort').onchange = () => { wishlistView.sort = $('wishSort').value; drawWishlist(); };
 $('wishClear').onclick = () => {
   wishlistView.search=''; wishlistView.filter='all'; wishlistView.sort='recent';
@@ -1313,13 +1356,11 @@ const startWishlistRealtime = async () => {
       })
       .subscribe((status, error) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          wishlistSyncError = error?.message || 'La conexión en tiempo real no está disponible.';
-          drawWishlist('Sin conexión en tiempo real. Se sincronizará al volver a abrir o enfocar esta pestaña.');
+          console.warn('realtime', status, error?.message || '');
         }
       });
   } catch (e) {
-    wishlistSyncError = String(e?.message || e);
-    drawWishlist('Sin conexión en tiempo real. La wishlist se sincronizará al volver a abrir o enfocar esta pestaña.');
+    console.warn('realtime', e?.message || e);
   }
 };
 if (sess) startWishlistRealtime();
@@ -1335,8 +1376,8 @@ document.addEventListener('visibilitychange', async () => {
 });
 $('pSort').onchange = () => drawProd();
 $('pCategory').onchange = () => drawProd();
-$('pMinPrice').oninput = () => drawProd();
-$('pMaxPrice').oninput = () => drawProd();
+$('pMinR').oninput = () => onRange('min');
+$('pMaxR').oninput = () => onRange('max');
 $('pOff').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); drawProd(); };
 $('pChips').onclick = e => { const n = e.target.closest('[data-s]')?.dataset.s; if (n == null) return; prod.shop = n; drawProd(); reveal('#pres .pcard'); };
 $('pq').onsubmit = async e => {
@@ -1362,6 +1403,8 @@ $('pq').onsubmit = async e => {
   drawShopDirectory(raw, ok ? prod.items : []);
   if (!ok) { pendingProdFilters = null; return paged($('pres'), [], prodCard, errBox(why + ' Buscá en cada tienda abajo.', 'prod')); }
   if (!prod.items.length) { pendingProdFilters = null; return paged($('pres'), [], prodCard, empty('Ninguna tienda devolvió «' + esc(raw) + '» con precio. Probá con menos palabras.')); }
+  rememberProd(raw);
+  setRangeBounds(prod.items);
   if (pendingProdFilters?.cat) { drawProd(); $('pCategory').value = pendingProdFilters.cat; }
   pendingProdFilters = null;
   drawProd(); reveal('#pres .pcard');
