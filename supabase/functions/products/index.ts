@@ -280,6 +280,44 @@ async function shoppingChina(q: string): Promise<P[]> {
 }
 
 
+
+// González Giménez: endpoint JSON público que el propio buscador usa para autocompletar.
+async function gonzalezGimenez(q: string): Promise<P[]> {
+  const origin = 'https://www.gonzalezgimenez.com.py';
+  const url = origin + '/autocomplete?q=' + encodeURIComponent(q) + '&limit=100';
+  const response = await fetch(url, {
+    headers: {
+      'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36',
+      'accept': 'application/json, text/plain, */*',
+      'accept-language': 'es-PY,es;q=0.9',
+      'referer': origin + '/buscador?q=' + encodeURIComponent(q) + '&buscar=',
+    },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error('González Giménez HTTP ' + response.status);
+  const data = await response.json();
+  if (!Array.isArray(data?.data)) throw new Error('González Giménez returned an invalid autocomplete response');
+
+  // El endpoint también encuentra subcadenas (por ejemplo, "TVT" en juegos de ollas).
+  // En búsquedas cortas, exige coincidencia como palabra completa.
+  const shortTerms = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length === 2);
+  const matchesWholeTerm = (value: string, term: string) =>
+    new RegExp('(^|[^a-z0-9])' + term + '([^a-z0-9]|$)', 'i').test(value);
+  const items = data.data.filter((item: any) => {
+    const searchable = [item.nombre, item.categoria, item.marca].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return shortTerms.every(term => matchesWholeTerm(searchable, term));
+  });
+  const products = items.map((item: any) => {
+    const price = Number(item.precio || 0);
+    const name = ent(String(item.nombre || ''));
+    const image = String(item.imagen || '');
+    const productUrl = item.url ? new URL(String(item.url), origin).href : '';
+    return done('González Giménez', name, price, 0, image, productUrl);
+  }).filter(Boolean) as P[];
+  if (!products.length) throw new Error('González Giménez returned no matching products');
+  return [...new Map(products.map(product => [product.url, product])).values()];
+}
+
 // Unicentro: API pública de VTEX Intelligent Search; 24 productos por página.
 async function unicentroPage(q: string, from: number): Promise<P[]> {
   const url = 'https://pyunicentroprod.vtexcommercestable.com.br/api/io/_v/api/intelligent-search/product_search?query=' +
@@ -386,7 +424,7 @@ async function porter(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez]];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => '₲ ' + n.toLocaleString('es-PY');
@@ -398,7 +436,7 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v2:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v3:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
     const res = await Promise.allSettled(SHOPS.map(([, f]) => f(q)));
