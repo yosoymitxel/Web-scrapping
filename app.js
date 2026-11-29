@@ -70,25 +70,68 @@ const endInfo = t => {
 const endTag = b => { const t = endAt(b), i = endInfo(t); return i ? `<span class="end ${i.cls}" data-end="${t.getTime()}">${i.txt}</span>` : ''; };
 setInterval(() => document.querySelectorAll('[data-end]').forEach(el => { const i = endInfo(new Date(+el.dataset.end)); if (i) { el.textContent = i.txt; el.className = 'end ' + i.cls; } }), 6e4);
 const num = v => { const n = typeof v === 'string' ? parseFloat(v.replace(/[^0-9.]/g, '')) : v; return Number.isFinite(n) ? n : null; };
-let toastT;
-const toast = msg => { const t = $('toast'); t.innerHTML = icon('check') + esc(msg); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); };
+// Snackbar: ok / error / info; con acción opcional (Deshacer, Reintentar). Máximo 3 a la vez.
+const TOAST_ERR = /^(no se pud|no hay|permiso|nube|ingresá|llegaste|la contraseña|demasiados|primero|ese correo|correo o)/i;
+const toast = (msg, { type, action, ms } = {}) => {
+  const box = $('toasts'); if (!box) return;
+  type ||= TOAST_ERR.test(msg) ? 'error' : 'ok';
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.innerHTML = icon(type === 'error' ? 'alert' : type === 'info' ? 'info' : 'check') + `<span>${esc(msg)}</span>` + (action ? `<button type="button">${esc(action.label)}</button>` : '');
+  const close = () => { if (t.classList.contains('out')) return; t.classList.add('out'); setTimeout(() => t.remove(), still ? 0 : 200); };
+  if (action) t.querySelector('button').onclick = () => { close(); action.fn(); };
+  box.append(t);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  let timer = setTimeout(close, ms || (action || type === 'error' ? 5000 : 2600));
+  t.onmouseenter = () => clearTimeout(timer);
+  t.onmouseleave = () => { timer = setTimeout(close, 1800); };
+};
+const errBox = (msg, retry) => `<div class="empty err"><span>${msg}</span>${retry ? `<button class="btn sm ghost" type="button" data-retry="${retry}">Reintentar</button>` : ''}</div>`;
 
 const [as, fx, fr, hb, pt, cn, sh] = await Promise.all(['asphalt', 'fx', 'free', 'humble', 'playtest', 'cines', 'shoppings'].map(load));
 
-// Pestañas por hash
+// Pestañas por hash. #compras es el nombre visible; #tarjetas sigue funcionando (avisos viejos).
 const views = ['juegos', 'tarjetas', 'cine', 'asphalt'];
+const HASH = { juegos: 'juegos', tarjetas: 'compras', cine: 'cine', asphalt: 'asphalt' };
+const TITLES = { juegos: 'Juegos', tarjetas: 'Compras', cine: 'Cartelera', asphalt: 'Más' };
+const viewOf = h => (h = h.replace(/^#/, '')) === 'compras' ? 'tarjetas' : views.includes(h) ? h : 'juegos';
+let curView = viewOf(location.hash);
 const route = () => {
-  const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'juegos';
+  const v = curView = viewOf(location.hash);
   views.forEach(id => $('v-' + id).classList.toggle('on', id === v));
-  document.querySelectorAll('.tabs a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.documentElement.dataset.view = v;
+  document.querySelectorAll('.tabs a').forEach(a => viewOf(a.hash) === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   reveal(['.hero', '.row-head', '.code', '.tile', '.game', '.promo'].map(c => `#v-${v} ${c}`).join());
   if (v === 'tarjetas') getPromos().then(drawBanks);
+  syncURL();
   scrollTo({ top: 0 });
 };
 addEventListener('hashchange', route);
+// Estado compartible en la URL (GET): cada sección escribe solo sus parámetros.
+const urlState = {};
+const syncURL = () => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(urlState[curView]?.() || {})) if (v !== '' && v != null && v !== false) p.set(k, v === true ? '1' : v);
+  const qs = p.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#' + HASH[curView]);
+  const what = p.get('q') || p.get('local') || p.get('genero') || p.get('cadena');
+  document.title = (what ? what + ' · ' : '') + TITLES[curView] + ' · Panel';
+};
+const shareNow = async () => {
+  syncURL();
+  const data = { title: document.title, url: location.href };
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share(data);
+    await navigator.clipboard.writeText(data.url);
+    toast('Enlace copiado');
+  } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo copiar el enlace'); }
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-share]')) shareNow(); });
+const startParams = new URLSearchParams(location.search);
 
+let buyArea = 'products';
 const setBuyArea = area => {
-  const activeArea = area === 'products' ? 'products' : 'stores';
+  const activeArea = buyArea = area === 'stores' ? 'stores' : 'products';
   document.querySelectorAll('[data-buy-panel]').forEach(panel => {
     panel.hidden = panel.dataset.buyPanel !== activeArea;
   });
@@ -98,7 +141,9 @@ const setBuyArea = area => {
 };
 document.querySelector('.buy-tabs')?.addEventListener('click', event => {
   const button = event.target.closest('[data-buy-view]');
-  if (button) setBuyArea(button.dataset.buyView);
+  if (!button) return;
+  setBuyArea(button.dataset.buyView); syncURL();
+  (buyArea === 'stores' ? $('tq') : $('pq')).q.focus({ preventScroll: true });
 });
 
 
@@ -224,11 +269,11 @@ if (sess) {
 const SITE = 'https://yosoymitxel.github.io/Web-scrapping/';
 // Qué le falta al usuario para recibir avisos de wishlist y locales seguidos; drawNotify actualiza pushReady.
 let pushReady = false;
-const alertHint = () => !sess ? '<button class="link" data-prof>Iniciá sesión</button> para recibir avisos en el celular.'
-  : !pushReady ? '<button class="link" data-prof>Activá los avisos</button> en este dispositivo para enterarte.'
-  : 'Avisos activos en este dispositivo.';
+const alertHint = () => !sess ? '<button class="link" data-prof>Entrá</button> para recibir avisos.'
+  : !pushReady ? '<button class="link" data-prof>Activá los avisos</button> en este dispositivo.'
+  : '';
 const setSess = d => { sess = { token: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in - 60) * 1e3, email: d.user.email, userId: d.user.id }; store.set('panel.sess', sess); };
-const loginMsg = t => $('loginMsg').textContent = t;
+const loginMsg = (t, ok = false) => { $('loginMsg').textContent = t; $('loginMsg').className = 'mut ' + (ok ? 'ok' : 'err'); };
 const validateEmail = value => {
   const email = String(value || '').trim();
   if (!email) return 'Escribí tu correo.';
@@ -275,7 +320,7 @@ $('login').onsubmit = async e => {
     try {
       if (up) {
         const d = await sb('/auth/v1/signup?redirect_to=' + encodeURIComponent(SITE), { method: 'POST', body: JSON.stringify({ email, password: pass }) });
-        if (!d.access_token) return loginMsg('Cuenta creada. Confirmá el enlace que llegó a tu correo y después iniciá sesión.');
+        if (!d.access_token) return loginMsg('Cuenta creada. Confirmá el enlace del correo y entrá.', true);
         setSess(d);
       } else setSess(await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pass }) }));
     } catch (err) {
@@ -288,7 +333,7 @@ $('login').onsubmit = async e => {
       await syncProductWishlist();
       location.reload();
     } catch (err) {
-      loginMsg('Sesión iniciada. No se pudo sincronizar la wishlist: ' + String(err?.message || err));
+      loginMsg('Sesión iniciada, pero no se pudo sincronizar: ' + String(err?.message || err));
     }
   } finally { submitButtons.forEach(button => button.disabled = false); e.submitter.textContent = label; }
 };
@@ -299,7 +344,7 @@ $('forgot').onclick = async () => {
   if (invalid) return loginMsg(invalid);
   try {
     await sb('/auth/v1/recover?redirect_to=' + encodeURIComponent(SITE), { method: 'POST', body: JSON.stringify({ email }) });
-    loginMsg('Te enviamos un enlace para elegir otra contraseña. Revisá también la carpeta de spam.');
+    loginMsg('Te enviamos un enlace. Mirá también en spam.', true);
   } catch (err) { loginMsg(authErrorMessage(err, 'recovery')); }
 };
 $('setPass').onclick = async () => {
@@ -422,7 +467,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-hide]'); if (!b) return;
   e.preventDefault(); const k = b.dataset.hide;
   hidden.add(k); profile.hidden = [...hidden]; profile.hnames[k] = b.dataset.name || ''; saveProfile();
-  b.closest('article')?.remove(); drawHidden(); toast('Oculto · vuelve desde Más');
+  const card = b.closest('article');
+  if (card && motion && !still) motion.animate(card, { opacity: 0, scale: .96 }, { duration: .18 }).finished.then(() => card.remove()); else card?.remove();
+  drawHidden(); toast('Oculto', { type: 'info', action: { label: 'Deshacer', fn: () => unhide([k]) } });
 });
 const hideBtn = (k, n = '') => `<button class="hide" data-hide="${esc(k)}" data-name="${esc(n)}" aria-label="Ocultar ${esc(n)}">${icon('x')}</button>`;
 drawHidden();
@@ -451,7 +498,7 @@ redrawAll.push(() => drawFree());
 drawFree();
 
 // Deseados: precio Steam (región PY) y la tienda más barata, en ₲
-let games = [], wished = new Map(), wishedId = new Set(), wlAt = '', wlMsg = 'Poné tu usuario de Steam en <button class="link" data-prof>Perfil</button> para ver tus deseados.';
+let games = [], wished = new Map(), wishedId = new Set(), wlAt = '', wlMsg = 'Poné tu usuario de Steam en <button class="link" data-prof>Perfil</button> para ver tu lista.';
 const norm = t => (t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const setGames = wl => {
   games = (wl.games || []).slice().sort((a, b) => b.off - a.off || (a.usd ?? 1e9) - (b.usd ?? 1e9));
@@ -540,7 +587,7 @@ const loadWl = async () => {
     if (!r.ok || !d.games) throw new Error(d.error || r.status);
     store.set('panel.wl', { user, t: Date.now(), data: d });
     setGames(d);
-  } catch (e) { if (!games.length) wlMsg = `No se pudo leer la lista de «${esc(user)}»: ${esc(e.message)}. Tiene que ser pública.`; }
+  } catch (e) { if (!games.length) wlMsg = `No se pudo leer la lista de «${esc(user)}» (${esc(e.message)}). Tiene que ser pública en Steam.`; }
   drawWl(); drawRails(); reveal('#wl .game');
 };
 loadWl();
@@ -591,7 +638,8 @@ const promoCard = p => `<article class="promo">
 </div>
     <span class="pct">${p.discount_percent ? p.discount_percent + '%' : ''}</span>${hideBtn('p' + p.id, p.title)}
     <span class="src">${A(p.href || 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/#p=' + encodeURIComponent(p.id || ''), 'Bases ' + esc(p.bankShort))}${A('https://www.google.com/maps/search/' + encodeURIComponent(p.title + ' ' + (mall(p.title) || 'Paraguay')), icon('pin') + 'Mapa', 'map')}</span></article>`;
-let lastQ = '', hits = [], bankF = '', typeF = 'desc', mallF = '', lastStoreName = '';
+let prod = {items:[], shop:'', q:''}, pendingProdFilters = null;
+let lastQ = '', hits = [], bankF = '', typeF = 'desc', mallF = '', lastStoreName = '', pendingStoreFilters = null;
 
 profile.followedStores = Array.isArray(profile.followedStores) ? profile.followedStores : [];
 const normalizeStore = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -601,14 +649,15 @@ const drawStoreFollowButton = () => {
   const followed = name && followedStoreFor(name);
   $('storeFollowControls').hidden = !name;
   $('storeFollowDuration').closest('.sel').hidden = !!followed;
-  $('storeFollowAdd').textContent = followed ? 'Dejar de seguir «' + name + '»' : 'Seguir «' + name + '»';
+  $('storeFollowAdd').textContent = followed ? 'Dejar de seguir' : 'Seguir «' + name + '»';
+  $('storeShare').hidden = !lastQ;
   $('storeFollowAdd').classList.toggle('ghost', !!followed);
   $('storeFollowAdd').setAttribute('aria-pressed', String(!!followed));
 };
 const drawFollowedStores = () => {
   const list = profile.followedStores;
   $('storeFollowSection').hidden = !list.length;
-  $('storeFollowIntro').innerHTML = 'Te avisamos cuando alguno tenga un descuento directo con tarjeta. ' + alertHint();
+  $('storeFollowIntro').innerHTML = 'Avisa cuando hay descuento directo. ' + alertHint();
   $('storeFollowCount').textContent = String(list.length);
   $('storeFollowList').innerHTML = list.map(item => {
     const expired = !!item.expiresAt && Date.parse(item.expiresAt) <= Date.now();
@@ -617,12 +666,12 @@ const drawFollowedStores = () => {
       ? 'hasta ' + new Date(item.expiresAt).toLocaleDateString('es-PY', { day:'numeric', month:'short', year:'numeric' })
       : 'sin vencimiento';
     const status = expired
-      ? 'Seguimiento vencido'
+      ? 'Vencido'
       : deals.length
-        ? deals.length + (deals.length === 1 ? ' descuento directo vigente' : ' descuentos directos vigentes')
+        ? deals.length + (deals.length === 1 ? ' descuento vigente' : ' descuentos vigentes')
         : item.lastCheckedAt
-          ? 'Sin descuentos directos detectados · revisado ' + new Date(item.lastCheckedAt).toLocaleString('es-PY', { dateStyle:'short', timeStyle:'short' })
-          : 'Esperando la primera revisión automática';
+          ? 'Sin descuentos · ' + new Date(item.lastCheckedAt).toLocaleString('es-PY', { dateStyle:'short', timeStyle:'short' })
+          : 'Sin revisar aún';
     const dealRows = deals.map(deal => {
       const detail = [deal.bankShort, ...(Array.isArray(deal.cards) ? deal.cards : []), deal.when || (Array.isArray(deal.days) ? deal.days.join(', ') : '')].filter(Boolean).join(' · ');
       return '<div class="store-follow-deal"><div><b>' + esc(deal.title || item.name) + '</b><small>' + esc(detail || 'Descuento directo con tarjeta') + '</small></div><strong>-' + esc(deal.discountPercent) + '%</strong>' + (deal.href ? A(deal.href, 'Bases') : '') + '</div>';
@@ -639,7 +688,7 @@ $('storeFollowAdd').onclick = async () => {
     profile.followedStores = profile.followedStores.filter(item => item !== followed);
     await saveProfile();
     drawFollowedStores();
-    return toast('Dejaste de seguir «' + name + '».');
+    return toast('Dejaste de seguir «' + name + '»', { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(followed); await saveProfile(); drawFollowedStores(); } } });
   }
   if (profile.followedStores.length >= 50) return toast('Llegaste al límite de 50 locales seguidos.');
   const days = Number($('storeFollowDuration').value);
@@ -655,15 +704,16 @@ $('storeFollowAdd').onclick = async () => {
   });
   const synced = await saveProfile();
   drawFollowedStores();
-  toast(synced ? 'Siguiendo «' + name + '».' : sess ? 'Guardado en este navegador; no se pudo sincronizar.' : 'Guardado en este navegador.');
+  toast(synced ? 'Siguiendo «' + name + '»' : sess ? 'No se pudo sincronizar; quedó en este navegador' : 'Siguiendo «' + name + '» en este navegador');
 };
 $('storeFollowList').onclick = async event => {
   const id = event.target.closest('[data-store-unfollow]')?.dataset.storeUnfollow;
   if (!id) return;
+  const gone = profile.followedStores.find(item => item.id === id);
   profile.followedStores = profile.followedStores.filter(item => item.id !== id);
   await saveProfile();
   drawFollowedStores();
-  toast('Seguimiento eliminado.');
+  toast('Quitado', { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(gone); await saveProfile(); drawFollowedStores(); } } });
 };
 drawFollowedStores();
 
@@ -671,7 +721,7 @@ const kind = p => p.discount_percent ? 'desc' : p.installments ? 'cuotas' : 'otr
 // Chips de banco: filtro con contador sobre los resultados de la búsqueda
 const drawPromos = () => {
   const all = hits.filter(p => !hidden.has('p' + p.id));
-  const types = [['desc', 'Descuento'], ['cuotas', 'Cuotas sin interés'], ['', 'Todo']];
+  const types = [['desc', 'Descuento'], ['cuotas', 'Cuotas'], ['', 'Todo']];
   $('pType').innerHTML = all.length ? types.map(([v, l]) => `<button class="chip" data-t="${v}" aria-pressed="${v === typeF}">${l}<i>${v ? all.filter(p => kind(p) === v).length : all.length}</i></button>`).join('') : '';
   const byType = all.filter(p => !typeF || kind(p) === typeF);
   const mallsIn = [...new Set(byType.flatMap(p => mall(p.title).split(', ').filter(Boolean)))].sort();
@@ -680,8 +730,12 @@ const drawPromos = () => {
   const list = byType.filter(p => !mallF || mall(p.title).includes(mallF));
   const banks = [...new Set(list.map(p => p.bankShort))].sort();
   $('myBanks').innerHTML = list.length ? ['', ...banks].map(b => `<button class="chip" data-b="${esc(b)}" aria-pressed="${b === bankF}">${esc(b || 'Todos')}<i>${b ? list.filter(p => p.bankShort === b).length : list.length}</i></button>`).join('') : '';
-  paged($('promos'), list.filter(p => !bankF || p.bankShort === bankF), promoCard, empty(`Sin promos para «${esc(lastQ)}».`));
+  paged($('promos'), list.filter(p => !bankF || p.bankShort === bankF), promoCard, empty(`Sin promos para «${esc(lastQ)}». Probá con el nombre del banco o del shopping.`));
+  syncURL();
 };
+urlState.tarjetas = () => buyArea === 'stores'
+  ? { area: 'promos', local: lastQ, tipo: lastQ && typeF !== 'desc' ? typeF || 'todo' : '', banco: bankF, shopping: mallF }
+  : { q: prod.q || '', tienda: prod.shop, orden: $('pSort').value !== 'pa' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true' };
 const search = async q => {
   q = q.trim(); if (!q) return;
   lastQ = q;
@@ -693,13 +747,14 @@ const search = async q => {
   $('promos').innerHTML = '<div class="skel"></div><div class="skel"></div>';
   $('myBanks').innerHTML = '';
   await getPromos();
-  if (!promos) { $('promos').innerHTML = empty('No se pudo leer PromoScraper. Probá en Tarjeteá.'); return; }
+  if (!promos) { $('promos').innerHTML = errBox('No se pudieron cargar las promos. Revisá la conexión o buscá en Tarjeteá.', 'promos'); return; }
 
   // Busca por comercio, banco, tarjeta, descripción, categoría, vigencia y cuotas.
   hits = searchPromos(promos, q, profile.cards || []);
   const normalizedQuery = normalizePromoSearchText(q);
   lastStoreName = promos.find(p => normalizePromoSearchText(p.title) === normalizedQuery)?.title || '';
   bankF = ''; mallF = '';
+  if (pendingStoreFilters) { ({ typeF, bankF, mallF } = pendingStoreFilters); pendingStoreFilters = null; }
   drawPromos();
   drawFollowedStores();
   reveal('#promos .promo');
@@ -723,6 +778,7 @@ $('myBanks').onclick = e => {
   const b = e.target.closest('[data-b]')?.dataset.b; if (b == null) return;
   bankF = b; drawPromos(); reveal('#promos .promo');
 };
+$('promos').addEventListener('click', e => { if (e.target.closest('[data-retry="promos"]')) search(lastQ); });
 $('pType').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; typeF = b.dataset.t; bankF = ''; drawPromos(); };
 $('pMall').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mallF = b.dataset.m; bankF = ''; drawPromos(); };
 $('tq').onsubmit = e => { e.preventDefault(); search(e.target.q.value); };
@@ -733,13 +789,10 @@ $('refreshPromos').onclick = async () => {
   button.textContent = 'Actualizando…';
   try {
     await getPromos({ force: true });
-    if (!promos) {
-      toast('No se pudieron cargar las promociones.');
-      return;
-    }
+    if (!promos) return toast('No se pudieron cargar las promos', { action: { label: 'Reintentar', fn: () => $('refreshPromos').click() } });
     if (lastQ) await search(lastQ);
     else drawBanks();
-    toast(promoFetchFresh ? 'Promociones actualizadas.' : 'Sin conexión; se conservan los datos guardados.');
+    promoFetchFresh ? toast('Promos actualizadas') : toast('No se pudo actualizar; se muestran las guardadas', { type: 'error' });
   } finally {
     button.disabled = false;
     button.textContent = label;
@@ -749,6 +802,13 @@ $('recent').onclick = e => e.target.dataset.q && search(e.target.dataset.q);
 drawRecent();
 
 route();
+if (curView === 'tarjetas' && (startParams.get('area') === 'promos' || startParams.has('local'))) {
+  setBuyArea('stores');
+  const t = startParams.get('tipo');
+  pendingStoreFilters = { typeF: t === 'todo' ? '' : t === 'cuotas' ? 'cuotas' : 'desc', bankF: startParams.get('banco') || '', mallF: startParams.get('shopping') || '' };
+  if (startParams.get('local')) search(startParams.get('local')); else pendingStoreFilters = null;
+  syncURL();
+}
 
 // Productos: abre el buscador de cada tienda (sin scraping)
 const GENERAL = [['Rebuscate','https://rebuscate.com/?q=']];
@@ -779,12 +839,12 @@ const drawShopDirectory = (query, items = []) => {
       '<svg class="ic shop-external" role="img" aria-label="Enlace externo"><use href="#i-external-link"/></svg></a>';
   }).join('');
   const group = (title, note, stores, showCount = false) => stores.length
-    ? '<section class="shop-link-group"><div class="shop-link-heading"><strong>' + title + '</strong><span>' + note + '</span></div><div class="chips">' + renderLinks(stores, showCount) + '</div></section>'
+    ? '<section class="shop-link-group"><div class="shop-link-heading"><strong>' + title + '</strong>' + (note ? '<span>' + note + '</span>' : '') + '</div><div class="chips">' + renderLinks(stores, showCount) + '</div></section>'
     : '';
   const hasResults = withResults.length > 0;
   $('plinks').innerHTML = '<div class="shop-directory" aria-label="Buscadores de tiendas">' +
-    group('Con resultados', 'Productos encontrados por el comparador', withResults, true) +
-    group(hasResults ? 'Buscar en otras tiendas' : 'Buscar manualmente', hasResults ? 'No devolvieron resultados automáticos' : 'El comparador no encontró productos', withoutResults) +
+    group('Con resultados', '', withResults, true) +
+    group(hasResults ? 'Otras tiendas' : 'Buscar en cada tienda', hasResults ? 'Sin resultados automáticos' : '', withoutResults) +
     '</div>';
 };
 
@@ -818,8 +878,8 @@ const wishState = w => {
   return latest.checkedAt ? 'stable' : 'pending';
 };
 const wishStateLabel = state => ({
-  error:'Error de revisión', missing:'No encontrado', target:'Precio objetivo alcanzado',
-  down:'Bajó de precio', up:'Subió de precio', stable:'Sin cambios', pending:'Pendiente de revisión',
+  error:'Error al revisar', missing:'No encontrado', target:'En objetivo',
+  down:'Bajó', up:'Subió', stable:'Sin cambios', pending:'Sin revisar',
 }[state] || 'Pendiente');
 const wishDate = value => {
   if (!value) return '';
@@ -828,14 +888,14 @@ const wishDate = value => {
 };
 const wishHistoryMarkup = w => {
   const history = (Array.isArray(w.history) ? w.history : []).filter(entry => Number(entry.price) > 0).slice(-12);
-  if (history.length < 2) return '<div class="wish-history"><div class="wish-history-copy"><b>Historial de precios</b><small>Se completa con las próximas revisiones</small></div><span class="wish-history-empty">' + history.length + ' registro' + (history.length === 1 ? '' : 's') + '</span></div>';
+  if (history.length < 2) return '';
   const values = history.map(entry => Number(entry.price));
   const min = Math.min(...values), max = Math.max(...values), range = Math.max(1, max - min);
   const bars = history.map(entry => {
     const height = Math.round(7 + ((Number(entry.price) - min) / range) * 29);
     return '<i style="height:' + height + 'px" title="' + esc(wishPrice(entry.price) + ' · ' + wishDate(entry.at)) + '"></i>';
   }).join('');
-  return '<div class="wish-history"><div class="wish-history-copy"><b>Historial de precios</b><small>Mínimo registrado: ' + wishPrice(min) + '</small></div><div class="wish-history-bars" role="img" aria-label="Historial de ' + wishPrice(values[0]) + ' a ' + wishPrice(values[values.length - 1]) + '">' + bars + '</div></div>';
+  return '<div class="wish-history"><div class="wish-history-copy"><b>Historial</b><small>Mínimo: ' + wishPrice(min) + '</small></div><div class="wish-history-bars" role="img" aria-label="Historial de ' + wishPrice(values[0]) + ' a ' + wishPrice(values[values.length - 1]) + '">' + bars + '</div></div>';
 };
 const wishOffer = (offer, currentPrice) => {
   const href = safeProductUrl(offer.url);
@@ -847,7 +907,7 @@ const wishCard = w => {
   const currentPrice = Number(current.price) || Number(w.price) || 0;
   const savedPrice = Number(w.price) || 0, targetPrice = Number(w.targetPrice) || 0;
   const state = wishState(w);
-  const statusStyle = state === 'down' || state === 'target' ? ' good' : ['up','missing','error'].includes(state) ? ' warn' : '';
+  const statusStyle = state === 'target' ? ' target' : state === 'down' ? ' good' : ['up','missing','error'].includes(state) ? ' warn' : '';
   const href = safeProductUrl(current.url) || safeProductUrl(w.url);
   const thumb = w.img
     ? '<img src="' + esc(w.img) + '" alt="" width="58" height="58" data-ph="' + esc(w.name) + '" loading="lazy" referrerpolicy="no-referrer">'
@@ -856,30 +916,30 @@ const wishCard = w => {
   const deltaText = delta > 0 ? '<span class="wish-price-delta good" aria-label="Bajó frente al precio guardado">↓ ' + wishPrice(delta) + '</span>'
     : delta < 0 ? '<span class="wish-price-delta warn" aria-label="Subió frente al precio guardado">↑ ' + wishPrice(Math.abs(delta)) + '</span>'
     : '';
-  const targetNote = !targetPrice ? 'Sin objetivo configurado'
+  const targetNote = !targetPrice ? ''
     : currentPrice <= targetPrice ? 'Objetivo alcanzado'
     : 'Faltan ' + wishPrice(currentPrice - targetPrice);
   const offers = Array.isArray(latest.offers) ? latest.offers : (Array.isArray(latest.sameProduct) ? latest.sameProduct : []);
-  const offersMarkup = offers.length ? '<div class="wish-offers"><b>Comparar otras tiendas</b>' + offers.slice(0,4).map(offer => wishOffer(offer,currentPrice)).join('') + '</div>' : '';
-  const updated = latest.checkedAt ? 'Revisado ' + wishDate(latest.checkedAt) : 'Todavía no se revisó';
+  const offersMarkup = offers.length ? '<div class="wish-offers"><b>En otras tiendas</b>' + offers.slice(0,4).map(offer => wishOffer(offer,currentPrice)).join('') + '</div>' : '';
+  const updated = latest.checkedAt ? 'Revisado ' + wishDate(latest.checkedAt) : '';
   const targetValue = targetPrice > 0 ? String(Math.round(targetPrice)) : '';
   const busy = wishlistBusyIds.has(String(w.id));
   return '<article class="wish-card" data-wish-card="' + esc(w.id) + '">' +
     '<div class="wish-card-head">' +
       (href ? '<a class="wish-thumb" href="' + esc(href) + '" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">' + thumb + '</a>' : '<span class="wish-thumb wish-placeholder" aria-hidden="true">' + thumb + '</span>') +
       '<div class="wish-title-group"><div class="wish-card-title">' + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(w.name) + '</a>' : esc(w.name)) + '</div>' +
-      '<div class="wish-card-meta"><span>' + esc(current.shop || w.shop) + '</span><span>Guardado ' + esc(wishDate(w.addedAt) || 'sin fecha') + '</span></div>' +
+      '<div class="wish-card-meta"><span>' + esc(current.shop || w.shop) + '</span></div>' +
       '<span class="wish-card-state' + statusStyle + '">' + wishStateLabel(state) + '</span></div>' +
     '</div>' +
-    '<div class="wish-pricing"><div><small>Precio actual</small><strong class="wish-current-price">' + wishPrice(currentPrice) + '</strong><small>Al guardar: ' + wishPrice(savedPrice) + '</small></div>' + deltaText + '</div>' +
-    '<div class="wish-target"><div class="wish-target-top"><b>Precio objetivo</b><small>' + esc(targetNote) + '</small></div>' +
+    '<div class="wish-pricing"><div><strong class="wish-current-price">' + wishPrice(currentPrice) + '</strong>' + (savedPrice && savedPrice !== currentPrice ? '<small>Antes: ' + wishPrice(savedPrice) + '</small>' : '') + '</div>' + deltaText + '</div>' +
+    '<div class="wish-target"><div class="wish-target-top"><b>Avisame si baja de</b>' + (targetNote ? '<small>' + esc(targetNote) + '</small>' : '') + '</div>' +
       '<form class="wish-target-form" data-wish-target="' + esc(w.id) + '">' +
       '<input name="targetPrice" type="number" min="1" step="1000" inputmode="numeric" placeholder="Ej. 350000" aria-label="Precio objetivo en guaraníes para ' + esc(w.name) + '" value="' + targetValue + '">' +
-      '<button class="chip" type="submit">Guardar meta</button>' + (targetPrice ? '<button class="chip" type="button" data-wish-target-clear="' + esc(w.id) + '">Quitar</button>' : '') +
-      '</form><small class="wish-target-note">' + (sess ? 'Aviso cuando llegue al objetivo, con notificaciones activas.' : 'Se guarda en este dispositivo; iniciá sesión para sincronizarlo y recibir avisos.') + '</small></div>' +
+      '<button class="chip" type="submit">Guardar</button>' + (targetPrice ? '<button class="chip" type="button" data-wish-target-clear="' + esc(w.id) + '">Quitar</button>' : '') +
+      '</form></div>' +
     wishHistoryMarkup(w) + offersMarkup +
     '<div class="wish-card-footer"><small>' + esc(latest.error ? 'Falló la revisión: ' + latest.error : updated) + '</small>' +
-    '<div class="wish-card-actions"><button class="chip" type="button" data-wish-refresh="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Revisando…' : 'Actualizar') + '</button><button class="chip" type="button" data-wish-remove="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>Quitar</button></div></div>' +
+    '<div class="wish-card-actions"><button class="chip" type="button" data-wish-refresh="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Revisando…' : 'Revisar') + '</button><button class="chip" type="button" data-wish-remove="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>Quitar</button></div></div>' +
   '</article>';
 };
 let wishlistGridObserver = null;
@@ -918,7 +978,8 @@ const drawWishlist = status => {
   $('wishTools').hidden = !items.length;
   $('wishEmpty').hidden = !!items.length;
   $('wishRefresh').disabled = !items.length || wishlistRefreshingAll || wishlistBusyIds.size > 0;
-  $('wishRefresh').textContent = wishlistRefreshingAll ? 'Actualizando…' : 'Actualizar todos';
+  $('wishRefresh').textContent = wishlistRefreshingAll ? 'Revisando…' : 'Revisar todos';
+  $('wishRefresh').hidden = !items.length;
   const visible = items.filter(w => {
     const state = wishState(w), search = wishlistView.search;
     const offers = Array.isArray(w.latest?.offers) ? w.latest.offers : [];
@@ -938,11 +999,11 @@ const drawWishlist = status => {
   };
   visible.sort(sorters[wishlistView.sort] || sorters.recent);
   $('productWishlist').innerHTML = visible.length ? visible.map(wishCard).join('')
-    : items.length ? '<div class="wish-filter-empty">No hay productos que coincidan. Cambiá el filtro o limpiá la búsqueda.</div>' : '';
+    : items.length ? '<div class="wish-filter-empty">Ninguno coincide. <button class="link" type="button" data-wish-reset>Limpiar filtros</button></div>' : '';
   layoutWishlistGrid();
   if (status !== undefined) $('wishStatus').textContent = status;
-  else if (wishlistSyncError) $('wishStatus').textContent = 'La wishlist está en este dispositivo, pero no se pudo sincronizar: ' + wishlistSyncError;
-  else $('wishStatus').textContent = items.length ? 'Las revisiones automáticas se realizan cada 3 horas.' : 'Guardá productos desde los resultados para empezar a seguirlos.';
+  else if (wishlistSyncError) $('wishStatus').textContent = 'No se pudo sincronizar: ' + wishlistSyncError;
+  else $('wishStatus').textContent = items.length ? 'Se revisa solo cada 3 h.' : '';
   $('wishAlertHint').innerHTML = items.length ? alertHint() : '';
 };
 const addProductToWishlist = async p => {
@@ -968,11 +1029,11 @@ const addProductToWishlist = async p => {
     const synced = sess ? await persistWishlistItem(item) : false;
     if (sess && !synced) throw new Error('La sesión expiró. Volvé a iniciar sesión.');
     await saveProfile();
-    drawWishlist(synced ? 'Producto guardado y sincronizado con tu cuenta.' : 'Producto guardado en este navegador.');
-    toast('Agregado a tu wishlist');
+    drawWishlist();
+    toast('Siguiendo el precio', { action: { label: 'Ver', fn: () => $('wishSection').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) } });
   } catch (e) {
-    drawWishlist('Guardado localmente, pero no se pudo sincronizar: ' + String(e?.message || e));
-    toast('No se pudo sincronizar la wishlist');
+    drawWishlist('No se pudo sincronizar: ' + String(e?.message || e));
+    toast('No se pudo sincronizar; quedó en este navegador');
   }
   drawProd(true);
 };
@@ -989,7 +1050,7 @@ const prodCard = p => {
     '</a>' +
     '<button class="chip wish-add" type="button" data-wish-add="' + esc(String(prod.items.indexOf(p))) + '"' +
       (tracked ? ' aria-pressed="true" disabled' : ' aria-pressed="false"') + '>' +
-      (tracked ? 'En wishlist' : 'Seguir precio') + '</button></article>';
+      (tracked ? 'Siguiendo' : 'Seguir precio') + '</button></article>';
 };
 async function searchProducts(q, force = false) {
   const k = q.toLowerCase(), cached = store.get('panel.prod.v3', {})[k];
@@ -1004,7 +1065,6 @@ async function searchProducts(q, force = false) {
   store.set('panel.prod.v3', Object.fromEntries(keep));
   return d;
 }
-let prod = {items:[], shop:''};
 const offOf = p => p.off || (p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0);
 const sorts = {pa:(a,b) => a.price - b.price, pd:(a,b) => b.price - a.price, off:(a,b) => offOf(b) - offOf(a), n:(a,b) => a.name.localeCompare(b.name)};
 const drawProd = (preservePage = false) => {
@@ -1026,15 +1086,16 @@ const drawProd = (preservePage = false) => {
     maxPrice: Number.isFinite(maxPrice) ? maxPrice : null,
     onlyOff: $('pOff').getAttribute('aria-pressed') === 'true',
   }).sort(sorts[$('pSort').value]);
-  $('pResultCount').textContent = invalidRange ? 'Rango inválido' : filtered.length + ' de ' + items.length + ' productos';
+  $('pResultCount').textContent = invalidRange ? 'Rango inválido' : filtered.length === items.length ? items.length + ' productos' : filtered.length + ' de ' + items.length;
   paged(
     $('pres'),
     filtered,
     prodCard,
-    empty(invalidRange ? 'El precio mínimo no puede superar el máximo.' : 'No hay productos que coincidan con estos filtros.'),
+    empty(invalidRange ? 'El mínimo supera al máximo.' : 'Ningún producto con estos filtros.'),
     12,
     preservePage
   );
+  syncURL();
 };
 const findWishlistProduct = findWishlistMatch;
 const runWithLimit = async (items, limit, task) => {
@@ -1056,7 +1117,7 @@ const refreshProductWishlist = async targetIds => {
   wishlistRefreshingAll = !selected;
   items.forEach(item => wishlistBusyIds.add(String(item.id)));
   let finalMessage = '';
-  drawWishlist(selected ? 'Actualizando el producto seleccionado…' : 'Actualizando precios con un máximo de 3 búsquedas simultáneas…');
+  drawWishlist(selected ? 'Revisando…' : 'Revisando ' + items.length + ' productos…');
 
   try {
     const queries = new Map();
@@ -1108,11 +1169,13 @@ const refreshProductWishlist = async targetIds => {
       if (!synced) throw new Error('La sesión expiró. Volvé a iniciar sesión para sincronizar.');
     }
     await saveProfile();
-    finalMessage = updated + ' producto(s) actualizado(s)' +
-      (missing ? ' · ' + missing + ' sin coincidencia' : '') +
-      (failed ? ' · ' + failed + ' con error de consulta' : '') + '.';
+    finalMessage = updated + ' revisado' + (updated === 1 ? '' : 's') +
+      (missing ? ' · ' + missing + ' no encontrado' + (missing === 1 ? '' : 's') : '') +
+      (failed ? ' · ' + failed + ' con error' : '');
+    toast(finalMessage, { type: failed ? 'error' : 'ok' });
   } catch (error) {
-    finalMessage = 'No se pudo completar la actualización: ' + String(error?.message || error);
+    finalMessage = 'No se pudo revisar: ' + String(error?.message || error);
+    toast(finalMessage);
   } finally {
     items.forEach(item => wishlistBusyIds.delete(String(item.id)));
     wishlistRefreshingAll = false;
@@ -1134,7 +1197,7 @@ $('productWishlist').addEventListener('submit', async e => {
   const input = form.querySelector('input[name="targetPrice"]');
   const value = Number(input?.value);
   if (!item || !input || !Number.isFinite(value) || value <= 0) {
-    toast('Ingresá un precio objetivo mayor que cero.');
+    toast('Ingresá un precio mayor que cero');
     input?.focus();
     return;
   }
@@ -1155,17 +1218,15 @@ $('productWishlist').addEventListener('submit', async e => {
       if (!synced) throw new Error('La sesión expiró. Volvé a iniciar sesión.');
     }
     await saveProfile();
-    drawWishlist(sess
-      ? 'Precio objetivo de ' + item.name + ' guardado y sincronizado.'
-      : 'Precio objetivo de ' + item.name + ' guardado en este dispositivo.');
-    toast('Precio objetivo guardado');
+    drawWishlist();
+    toast('Te avisamos si baja de ' + wishPrice(value));
   } catch (error) {
     delete item.targetPrice;
     delete item.targetAlertedFor;
     delete item.targetAlertedAt;
     Object.assign(item,previous);
-    drawWishlist('No se pudo guardar el objetivo: ' + String(error?.message || error));
-    toast('No se pudo guardar el objetivo');
+    drawWishlist();
+    toast('No se pudo guardar el objetivo: ' + String(error?.message || error));
   }
 });
 $('productWishlist').addEventListener('click', async e => {
@@ -1184,10 +1245,12 @@ $('productWishlist').addEventListener('click', async e => {
         if (!synced) throw new Error('La sesión expiró. Volvé a iniciar sesión.');
       }
       await saveProfile();
-      drawWishlist('Precio objetivo eliminado.');
+      drawWishlist();
+      toast('Objetivo quitado', { type: 'info' });
     } catch (error) {
       Object.assign(item,previous);
-      drawWishlist('No se pudo eliminar el objetivo: ' + String(error?.message || error));
+      drawWishlist();
+      toast('No se pudo quitar el objetivo: ' + String(error?.message || error));
     }
     return;
   }
@@ -1201,12 +1264,21 @@ $('productWishlist').addEventListener('click', async e => {
     toast('No se pudo eliminar en la nube: ' + String(error?.message || error));
     return;
   }
-  profile.productWishlist = profile.productWishlist.filter(w => String(w.id) !== String(button.dataset.wishRemove));
+  const removed = profile.productWishlist.find(w => String(w.id) === String(button.dataset.wishRemove));
+  const card = button.closest('.wish-card');
+  if (card && motion && !still) await motion.animate(card, { opacity: 0, scale: .97 }, { duration: .18 }).finished;
+  profile.productWishlist = profile.productWishlist.filter(w => w !== removed);
   await saveProfile();
-  drawWishlist('Producto eliminado de tu wishlist.');
+  drawWishlist();
   drawProd(true);
+  toast('Quitado del seguimiento', { type: 'info', action: { label: 'Deshacer', fn: async () => {
+    profile.productWishlist.unshift(removed);
+    try { if (sess) await persistWishlistItem(removed); } catch {}
+    await saveProfile(); drawWishlist(); drawProd(true);
+  } } });
 });
 $('wishRefresh').onclick = () => refreshProductWishlist();
+$('productWishlist').addEventListener('click', e => { if (e.target.closest('[data-wish-reset]')) $('wishClear').click(); });
 $('wishSearch').oninput = () => { wishlistView.search = $('wishSearch').value.trim().toLocaleLowerCase('es'); drawWishlist(); };
 $('wishFilter').onchange = () => { wishlistView.filter = $('wishFilter').value; drawWishlist(); };
 $('wishSort').onchange = () => { wishlistView.sort = $('wishSort').value; drawWishlist(); };
@@ -1270,27 +1342,37 @@ $('pChips').onclick = e => { const n = e.target.closest('[data-s]')?.dataset.s; 
 $('pq').onsubmit = async e => {
   e.preventDefault();
   const raw = e.target.q.value.trim(); if (!raw) return;
-  prod = { items: [], shop: '' };
+  prod = { items: [], shop: '', q: raw };
+  e.target.q.blur();
   drawShopDirectory(raw, []);
   $('pCategory').value = '';
   $('pMinPrice').value = '';
   $('pMaxPrice').value = '';
   $('pSort').value = 'pa';
   $('pOff').setAttribute('aria-pressed', 'false');
+  if (pendingProdFilters) { const f = pendingProdFilters; prod.shop = f.tienda || ''; $('pSort').value = ['pa','pd','off','n'].includes(f.orden) ? f.orden : 'pa'; $('pMinPrice').value = f.min || ''; $('pMaxPrice').value = f.max || ''; $('pOff').setAttribute('aria-pressed', String(f.desc === '1')); }
   $('pResultCount').textContent = '';
+  syncURL();
   $('pTools').hidden = true;
   $('pres').hidden = false; $('pChips').innerHTML = '';
-  paged($('pres'), [], prodCard, '<div class="skel"></div><div class="skel"></div>');
-  let ok = true;
-  try { prod.items = await searchProducts(raw); } catch { ok = false; }
+  paged($('pres'), [], prodCard, '<div class="skel"></div><div class="skel"></div><div class="skel"></div>');
+  let ok = true, why = '';
+  try { prod.items = await searchProducts(raw); } catch (err) { ok = false; why = err?.name === 'TimeoutError' ? 'Las tiendas tardaron demasiado.' : !navigator.onLine ? 'Sin conexión.' : 'El comparador no respondió.'; }
   if ($('pq').q.value.trim() !== raw) return;
   drawShopDirectory(raw, ok ? prod.items : []);
-  if (!ok) return paged($('pres'), [], prodCard, empty('No se pudieron traer precios. Probá en las tiendas de abajo.'));
-  if (!prod.items.length) return paged($('pres'), [], prodCard, empty('Sin resultados con precio. Probá en las tiendas de abajo.'));
+  if (!ok) { pendingProdFilters = null; return paged($('pres'), [], prodCard, errBox(why + ' Buscá en cada tienda abajo.', 'prod')); }
+  if (!prod.items.length) { pendingProdFilters = null; return paged($('pres'), [], prodCard, empty('Ninguna tienda devolvió «' + esc(raw) + '» con precio. Probá con menos palabras.')); }
+  if (pendingProdFilters?.cat) { drawProd(); $('pCategory').value = pendingProdFilters.cat; }
+  pendingProdFilters = null;
   drawProd(); reveal('#pres .pcard');
 };
-// ?q=producto abre Tarjetas con la búsqueda de precios hecha (enlace compartible)
-{ const q = new URLSearchParams(location.search).get('q'); if (q) { if (location.hash !== '#tarjetas') location.hash = 'tarjetas'; setBuyArea('products'); $('pq').q.value = q; $('pq').requestSubmit(); } }
+$('pres').addEventListener('click', e => { if (e.target.closest('[data-retry="prod"]')) $('pq').requestSubmit(); });
+// ?q=producto (&tienda, orden, cat, min, max, desc) abre Compras con la búsqueda y los filtros (enlace compartible)
+{ const q = startParams.get('q'); if (q && !startParams.has('local')) {
+  pendingProdFilters = Object.fromEntries(startParams);
+  if (curView !== 'tarjetas') location.hash = 'compras'; else route();
+  setBuyArea('products'); $('pq').q.value = q; $('pq').requestSubmit();
+} }
 
 const watch = await load('watch');
 const onSale = (watch.items || []).filter(w => w.off);
@@ -1301,7 +1383,8 @@ $('watch').innerHTML = onSale.map(w => `<div class="lk">${A(w.url, esc(w.name))}
 const movies = cn.movies || [];
 const chainOf = n => /ita[uú]/i.test(n) ? 'Itaú Cinema Pop' : /cinemark/i.test(n) ? 'Cinemark' : /cineart/i.test(n) ? 'Cineart' : 'Otros cines';
 const sedeOf = n => { const t = n.replace(/^cines?\s+/i, '').replace(/^(ita[uú]\s+cinema\s?pop|ita[uú]|cinemark|cineart)\s*-?\s*/i, '').replace(/^-\s*/, '').trim() || n; return t[0].toUpperCase() + t.slice(1); };
-const fl = { c: store.get('cine2', ''), s: '', g: '' };
+const fl = { c: startParams.get('cadena') ?? store.get('cine2', ''), s: startParams.get('sede') || '', g: startParams.get('genero') || '' };
+urlState.cine = () => ({ cadena: fl.c, sede: fl.s, genero: fl.g });
 const inCine = (a, c, s) => (!c || chainOf(a.cine) === c) && (!s || sedeOf(a.cine) === s);
 const hasM = (m, c, s, g) => (!g || (m.genres || []).includes(g)) && m.at.some(a => inCine(a, c, s));
 const cnt = (c, s, g) => movies.filter(m => hasM(m, c, s, g)).length;
@@ -1313,6 +1396,7 @@ const drawCine = () => {
   const sedes = fl.c ? [...new Set(movies.flatMap(m => m.at.filter(a => chainOf(a.cine) === fl.c).map(a => sedeOf(a.cine))))].sort() : [];
   $('cineSede').hidden = sedes.length < 2;
   if (!sedes.includes(fl.s)) fl.s = '';
+  if (fl.g && !movies.some(m => (m.genres || []).includes(fl.g))) fl.g = '';
   $('sedeSel').innerHTML = `<option value="">Todas las sedes (${cnt(fl.c, '', fl.g)})</option>` + sedes.map(x => `<option value="${esc(x)}"${x === fl.s ? ' selected' : ''}>${esc(x)} (${cnt(fl.c, x, fl.g)})</option>`).join('');
   const gens = [...new Set(movies.flatMap(m => m.genres || []))].sort((a, b) => cnt(fl.c, fl.s, b) - cnt(fl.c, fl.s, a) || a.localeCompare(b));
   $('genreChips').innerHTML = gens.length ? [chip('g', '', 'Todos los géneros', cnt(fl.c, fl.s, ''), !fl.g), ...gens.map(g => chip('g', g, g, cnt(fl.c, fl.s, g), g === fl.g))].join('') : '';
@@ -1323,7 +1407,8 @@ const drawCine = () => {
     <a class="poster" href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="${esc(m.title)}">${im(m.img, m.title)}</a>
     <strong>${esc(m.title)}</strong>${m.genres?.length ? `<small class="mut">${esc(m.genres.slice(0, 2).join(' · '))}</small>` : ''}
     <details class="inc"><summary>${at.length === 1 ? 'Horarios' : at.length + ' sedes'}</summary><ul>${at.map(a => `<li><span>${esc(a.cine)}</span><small>${esc(a.times.join(' · '))}</small></li>`).join('')}</ul></details>
-  </article>`; }, empty('Sin cartelera con esos filtros.'));
+  </article>`; }, empty('Ninguna película con esos filtros.'));
+  if (curView === 'cine') syncURL();
 };
 $('cineChips').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; fl.c = b.dataset.c; fl.s = ''; store.set('cine2', fl.c); drawCine(); reveal('#movies .movie'); };
 $('sedeSel').onchange = e => { fl.s = e.target.value; drawCine(); reveal('#movies .movie'); };
@@ -1361,10 +1446,10 @@ const drawNotify = () => {
   $('notifyChips').innerHTML = NOTIFY.map(([k, l]) => `<button class="chip" type="button" data-n="${k}" aria-pressed="${!!profile.notify[k]}">${l}</button>`).join('');
   const on = !!sess && !!localPushSub && Notification.permission === 'granted';
   $('pushOn').hidden = on; $('pushOff').hidden = !on;
-  $('pushMsg').textContent = !canPush ? 'Este navegador no permite avisos push. En iPhone: agregá el panel a la pantalla de inicio.'
-    : !sess ? 'Iniciá sesión arriba para activar avisos en este dispositivo.'
-    : on ? 'Avisos activos en este dispositivo. Elegí abajo de qué querés enterarte.'
-    : 'Se revisa todo cada 3 horas. Activá este dispositivo para recibir lo que marques abajo.';
+  $('pushMsg').textContent = !canPush ? 'Este navegador no permite avisos. En iPhone: agregá el panel a la pantalla de inicio.'
+    : !sess ? 'Entrá con tu cuenta para activar avisos.'
+    : on ? 'Activos en este dispositivo.'
+    : 'Se revisa cada 3 h. Elegí de qué enterarte.';
   $('pushOn').disabled = !canPush || !sess;
   if (pushReady !== on) { pushReady = on; drawFollowedStores(); drawWishlist(); }
 };
@@ -1415,6 +1500,6 @@ if (canPush) {
 } else {
   $('notifyChips').innerHTML = '';
   $('pushOn').disabled = true;
-  $('pushMsg').textContent = 'Este navegador no permite avisos push. En iPhone: agregá el panel a la pantalla de inicio.';
+  $('pushMsg').textContent = 'Este navegador no permite avisos. En iPhone: agregá el panel a la pantalla de inicio.';
 }
 

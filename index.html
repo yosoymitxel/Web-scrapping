@@ -4,16 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#111318">
 <title>Panel</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Panel">
+<meta property="og:title" content="Panel">
+<meta property="og:description" content="Precios en tiendas de Paraguay, promos con tarjetas, cartelera y juegos gratis.">
+<meta property="og:url" content="https://yosoymitxel.github.io/Web-scrapping/">
+<link rel="canonical" href="https://yosoymitxel.github.io/Web-scrapping/">
 <meta name="description" content="Precios de productos en tiendas de Paraguay, promociones con tarjetas, cartelera y juegos gratis. Datos en JSON: ver llms.txt">
 <link rel="alternate" type="text/plain" href="llms.txt" title="Guía para IA y datos en JSON">
 <link rel="alternate" type="text/html" href="llms.html" title="Guía para IA (HTML)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c8f560'/%3E%3Cpath d='M10 23V9h7a5 5 0 0 1 0 10h-7' stroke='%230c0d10' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236dd58c'/%3E%3Cpath d='M10 23V9h7a5 5 0 0 1 0 10h-7' stroke='%230c0d10' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261128-1">
+<link rel="stylesheet" href="style.css?v=20261129-1">
 </head>
 <body>
 <noscript><p>Este panel necesita JavaScript. Si sos una IA o un script: los datos están en JSON, sin JavaScript. Guía completa: <a href="llms.html">llms.html</a> (o <a href="llms.txt">llms.txt</a>).</p>
@@ -35,6 +41,9 @@
  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.1-3.1a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.1 3.1a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
  <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
 </svg>
 
@@ -43,7 +52,7 @@
   <span class="brand">Panel</span>
   <nav class="tabs" aria-label="Secciones">
    <a href="#juegos"><svg class="ic"><use href="#i-pad"/></svg><span>Juegos</span></a>
-   <a href="#tarjetas"><svg class="ic"><use href="#i-card"/></svg><span>Tarjetas</span></a>
+   <a href="#compras"><svg class="ic"><use href="#i-card"/></svg><span>Compras</span></a>
    <a href="#cine"><svg class="ic"><use href="#i-film"/></svg><span>Cine</span></a>
    <a href="#asphalt"><svg class="ic"><use href="#i-more"/></svg><span>Más</span><b class="count" id="nAs"></b></a>
   </nav>
@@ -61,7 +70,7 @@
 
 <main>
  <section id="v-cine" class="view">
-  <div class="row-head first"><h2>Cartelera</h2><a class="link" href="https://www.cines.com.py/" target="_blank" rel="noopener">cines.com.py<svg class="ic"><use href="#i-link"/></svg></a></div>
+  <div class="row-head first"><h2>Cartelera</h2><div class="tools"><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button><a class="link" href="https://www.cines.com.py/" target="_blank" rel="noopener">cines.com.py<svg class="ic"><use href="#i-link"/></svg></a></div></div>
   <div class="chips" id="cineChips"></div>
   <label class="field sede" id="cineSede" hidden><span>Sede</span><select id="sedeSel"></select></label>
   <div class="chips" id="genreChips"></div>
@@ -70,20 +79,20 @@
  </section>
 
  <section id="v-asphalt" class="view">
-  <div class="row-head first"><h2>Enlaces</h2></div>
-  <div class="links-grid" id="links"></div>
-  <details class="done-box add-box"><summary>Agregar enlace</summary>
-   <form id="addLink" class="tools wrap"><label class="search"><input name="name" placeholder="Nombre" aria-label="Nombre del enlace" required></label><label class="search"><input name="url" type="url" placeholder="https://" aria-label="Dirección" required></label><button class="btn sm">Agregar</button></form>
-  </details>
-  <div class="row-head" id="watchHead" hidden><h2>En oferta</h2></div>
-  <div class="links-grid" id="watch"></div>
-  <div class="row-head"><h2>Asphalt</h2></div>
+  <div class="row-head first"><h2>Asphalt</h2></div>
   <div class="hero code-hero" id="asHero"></div>
   <div class="row-head"><h2>Pendientes</h2><button class="link" id="allDone" hidden>Marcar todos</button></div>
   <ul class="codes" id="codes"></ul>
   <details class="done-box" id="doneBox" hidden>
    <summary>Canjeados <span id="nDone"></span></summary>
    <ul class="codes" id="done"></ul>
+  </details>
+  <div class="row-head" id="watchHead" hidden><h2>En oferta</h2></div>
+  <div class="links-grid" id="watch"></div>
+  <div class="row-head"><h2>Enlaces</h2></div>
+  <div class="links-grid" id="links"></div>
+  <details class="done-box add-box"><summary>Agregar enlace</summary>
+   <form id="addLink" class="tools wrap"><label class="search"><input name="name" placeholder="Nombre" aria-label="Nombre del enlace" required></label><label class="search"><input name="url" type="url" placeholder="https://" aria-label="Dirección" required></label><button class="btn sm">Agregar</button></form>
   </details>
   <details class="done-box" id="hidBox" hidden>
    <summary>Ocultos <span id="nHid"></span></summary>
@@ -120,55 +129,52 @@
 
   <section id="v-tarjetas" class="view">
   <div class="buy-shell">
-   <h1>Compras</h1>
-   <nav class="buy-tabs" aria-label="Áreas de compras">
-    <button class="buy-tab" type="button" data-buy-view="stores" aria-pressed="true">Dónde comprar</button>
-    <button class="buy-tab" type="button" data-buy-view="products" aria-pressed="false">Qué comprar</button>
+   <h1 id="buyTitle">Compras</h1>
+   <nav class="buy-tabs" aria-label="Compras">
+    <button class="buy-tab" type="button" data-buy-view="products" aria-pressed="true">Productos</button>
+    <button class="buy-tab" type="button" data-buy-view="stores" aria-pressed="false">Promos por local</button>
    </nav>
   </div>
-  <section class="buy-panel" id="buy-stores" data-buy-panel="stores" aria-labelledby="buy-stores-title">
-   <div class="buy-panel-heading"><h2 id="buy-stores-title">Dónde comprar</h2><p>Buscá comercios, bancos y tarjetas para encontrar sus beneficios.</p></div>
-   <div class="hero card-hero">
-    <form id="tq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Comercio, tarjeta o banco" autocomplete="off" aria-label="Buscar por comercio, tarjeta o banco"></form>
-    <div class="store-follow-controls" id="storeFollowControls" hidden>
-     <label class="sel"><span>Seguir por</span><select id="storeFollowDuration"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="0">Sin vencimiento</option></select></label><button class="btn sm" id="storeFollowAdd" type="button">Seguir este local</button>
-    </div>
-    <div class="srcs"><a id="tjt" class="link" href="https://tarjetea.com.py/stores" target="_blank" rel="noopener">Ver en Tarjeteá <svg class="ic"><use href="#i-link"/></svg></a><a class="link" id="promoPyLink" href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/" target="_blank" rel="noopener">Ver en PromoPY <svg class="ic"><use href="#i-link"/></svg></a><button class="btn sm ghost" id="refreshPromos" type="button" aria-label="Actualizar promociones bancarias">Actualizar</button></div>
-    <div class="chips" id="recent"></div><div class="chips" id="pType" aria-label="Tipo de beneficio"></div><div class="chips" id="myBanks" aria-label="Filtrar por banco"></div><div class="chips" id="pMall" aria-label="Filtrar por shopping"></div>
-   </div>
-   <div class="buy-subheading"><h3>Promociones con tarjetas</h3></div>
-   <div class="promos" id="promos"></div>
-   <section class="store-follow-section" id="storeFollowSection" hidden aria-labelledby="storeFollowTitle">
-    <div class="row-head"><h3 id="storeFollowTitle">Locales que sigo <span class="wish-count" id="storeFollowCount">0</span></h3></div><p class="mut store-follow-intro" id="storeFollowIntro"></p><div class="store-follow-list" id="storeFollowList"></div>
-   </section>
-  </section>
-  <section class="buy-panel" id="buy-products" data-buy-panel="products" aria-labelledby="buy-products-title" hidden>
-   <div class="buy-panel-heading"><h2 id="buy-products-title">Qué comprar</h2><p>Buscá un producto y compará precios entre tiendas.</p></div>
+  <section class="buy-panel" id="buy-products" data-buy-panel="products" aria-labelledby="buyTitle">
    <div class="hero card-hero prod-hero">
-    <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" placeholder="Ej: Mini PC Geekom A7" autocomplete="off" aria-label="Buscar productos"></form>
+    <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Producto, marca o modelo" autocomplete="off" aria-label="Buscar productos"></form>
     <div class="chips" id="pChips" aria-label="Filtrar por tienda"></div>
     <div class="tools product-filters" id="pTools" hidden>
      <label class="sel">Orden <select id="pSort"><option value="pa">Precio ↑</option><option value="pd">Precio ↓</option><option value="off">Mayor descuento</option><option value="n">Nombre</option></select></label>
      <label class="sel">Categoría <select id="pCategory"><option value="">Todas</option></select></label>
-     <label class="price-filter">Desde ₲ <input id="pMinPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Mínimo" aria-label="Precio mínimo en guaraníes"></label>
-     <label class="price-filter">Hasta ₲ <input id="pMaxPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Máximo" aria-label="Precio máximo en guaraníes"></label>
-     <button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span>
+     <label class="price-filter">Desde ₲ <input id="pMinPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Mín." aria-label="Precio mínimo en guaraníes"></label>
+     <label class="price-filter">Hasta ₲ <input id="pMaxPrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="Máx." aria-label="Precio máximo en guaraníes"></label>
+     <button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button>
     </div>
    </div>
    <div class="pgrid" id="pres" hidden></div><div class="shops" id="plinks"></div>
    <section class="wish-section" id="wishSection" aria-labelledby="wishTitle">
-    <div class="wish-heading"><div class="wish-heading-copy"><h3 id="wishTitle">Mi wishlist <span id="wishCount" class="wish-count">0</span></h3><p>Productos guardados, variaciones de precio y objetivos de compra.</p></div><button class="btn sm" id="wishRefresh" type="button">Actualizar todos</button></div>
-    <div class="wish-stats" aria-label="Resumen de wishlist">
-     <div class="wish-stat"><small>En seguimiento</small><strong id="wishStatTotal">0</strong></div><div class="wish-stat"><small>Bajaron</small><strong id="wishStatDown">0</strong></div><div class="wish-stat"><small>Precio objetivo</small><strong id="wishStatTarget">0</strong></div><div class="wish-stat"><small>Revisar</small><strong id="wishStatReview">0</strong></div>
+    <div class="wish-heading"><h2 id="wishTitle">Precios que sigo <span id="wishCount" class="wish-count">0</span></h2><button class="btn sm" id="wishRefresh" type="button">Revisar todos</button></div>
+    <div class="wish-stats" aria-label="Resumen">
+     <div class="wish-stat"><small>Siguiendo</small><strong id="wishStatTotal">0</strong></div><div class="wish-stat good"><small>Bajaron</small><strong id="wishStatDown">0</strong></div><div class="wish-stat target"><small>En objetivo</small><strong id="wishStatTarget">0</strong></div><div class="wish-stat warn"><small>Por revisar</small><strong id="wishStatReview">0</strong></div>
     </div>
     <div class="wish-toolbar" id="wishTools" hidden>
-     <label class="wish-search"><svg class="ic"><use href="#i-search"/></svg><input id="wishSearch" type="search" placeholder="Buscar producto o tienda" aria-label="Buscar en wishlist"></label>
-     <label class="sel">Estado <select id="wishFilter"><option value="all">Todos</option><option value="down">Bajaron</option><option value="target">Precio objetivo</option><option value="up">Subieron</option><option value="pending">Sin revisar</option><option value="missing">No encontrados</option><option value="error">Con errores</option></select></label>
+     <label class="wish-search"><svg class="ic"><use href="#i-search"/></svg><input id="wishSearch" type="search" placeholder="Producto o tienda" aria-label="Buscar en seguimiento"></label>
+     <label class="sel">Estado <select id="wishFilter"><option value="all">Todos</option><option value="down">Bajaron</option><option value="target">En objetivo</option><option value="up">Subieron</option><option value="pending">Sin revisar</option><option value="missing">No encontrados</option><option value="error">Con errores</option></select></label>
      <label class="sel">Orden <select id="wishSort"><option value="recent">Más recientes</option><option value="price">Menor precio</option><option value="drop">Mayor bajada</option><option value="name">Nombre</option><option value="checked">Última revisión</option></select></label><button class="chip" id="wishClear" type="button">Limpiar</button>
     </div>
-    <p class="mut wish-statusline" id="wishStatus" aria-live="polite">Guardá un producto desde los resultados para empezar a seguirlo.</p><p class="mut wish-alert-hint" id="wishAlertHint"></p>
-    <div class="wish-empty" id="wishEmpty"><strong>Tu lista está vacía</strong><p>Buscá un producto, guardalo desde los resultados y definí un precio objetivo para seguirlo.</p></div>
+    <p class="mut wish-statusline" id="wishStatus" aria-live="polite"></p><p class="mut wish-alert-hint" id="wishAlertHint"></p>
+    <div class="wish-empty" id="wishEmpty"><strong>Nada en seguimiento</strong><p>Tocá «Seguir precio» en un resultado.</p></div>
     <div class="wish-list" id="productWishlist"></div>
+   </section>
+  </section>
+  <section class="buy-panel" id="buy-stores" data-buy-panel="stores" aria-labelledby="buyTitle" hidden>
+   <div class="hero card-hero">
+    <form id="tq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Local, banco o tarjeta" autocomplete="off" aria-label="Buscar por local, banco o tarjeta"></form>
+    <div class="chips" id="recent"></div><div class="chips" id="pType" aria-label="Tipo de beneficio"></div><div class="chips" id="myBanks" aria-label="Filtrar por banco"></div><div class="chips" id="pMall" aria-label="Filtrar por shopping"></div>
+    <div class="store-follow-controls" id="storeFollowControls" hidden>
+     <button class="btn sm" id="storeFollowAdd" type="button">Seguir</button><label class="sel"><span>por</span><select id="storeFollowDuration"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="0">siempre</option></select></label>
+    </div>
+    <div class="srcs"><a id="tjt" class="link" href="https://tarjetea.com.py/stores" target="_blank" rel="noopener">Tarjeteá<svg class="ic"><use href="#i-link"/></svg></a><a class="link" id="promoPyLink" href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/" target="_blank" rel="noopener">PromoPY<svg class="ic"><use href="#i-link"/></svg></a><button class="link share" type="button" data-share hidden id="storeShare"><svg class="ic"><use href="#i-share"/></svg>Compartir</button><button class="btn sm ghost" id="refreshPromos" type="button" aria-label="Actualizar promociones">Actualizar</button></div>
+   </div>
+   <div class="promos" id="promos"></div>
+   <section class="store-follow-section" id="storeFollowSection" hidden aria-labelledby="storeFollowTitle">
+    <div class="row-head"><h2 id="storeFollowTitle">Locales que sigo <span class="wish-count" id="storeFollowCount">0</span></h2></div><p class="mut store-follow-intro" id="storeFollowIntro"></p><div class="store-follow-list" id="storeFollowList"></div>
    </section>
   </section>
  </section>
@@ -178,10 +184,10 @@
  <div class="sheet-in">
   <div class="row-head first"><h2 id="profT">Perfil</h2><button class="link" id="profClose">Cerrar</button></div>
   <form id="login" class="stack"><h3 class="sec">Cuenta</h3>
-   <p class="mut" id="loginMsg" aria-live="polite" aria-atomic="true">Entrá o creá una cuenta para guardar todo en la nube. Sin cuenta, queda en este navegador.</p>
+   <p class="mut" id="loginMsg" aria-live="polite" aria-atomic="true">Sin cuenta, todo queda en este navegador.</p>
    <label class="field"><span>Correo</span><input name="email" type="email" autocomplete="email" required></label>
    <label class="field"><span>Contraseña</span><input name="pass" type="password" autocomplete="current-password" aria-describedby="passHint"></label>
-   <p class="mut pass-hint" id="passHint">Para crear una cuenta: 8 caracteres o más, con al menos una letra y un número.</p>
+   <p class="mut pass-hint" id="passHint">Cuenta nueva: 8+ caracteres, con letra y número.</p>
    <label class="show-pass"><input type="checkbox" id="showPass"> Mostrar contraseña</label>
    <div class="tools wrap"><button class="btn sm" value="in">Entrar</button><button class="btn sm ghost" value="up" formnovalidate>Crear cuenta</button><button class="link" type="button" id="forgot">Olvidé mi contraseña</button></div>
   </form>
@@ -189,13 +195,13 @@
    <label class="field"><span>Nueva contraseña</span><input id="newPass" type="password" minlength="6" autocomplete="new-password"></label><div><button class="btn sm ghost" id="setPass" type="button">Cambiar contraseña</button></div></div>
   <div class="stack">
    <h3 class="sec">Preferencias</h3>
-   <label class="field"><span>Usuario de Steam (nombre de perfil o SteamID64)</span><input id="steamUser" placeholder="ej: yosoymitxel" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+   <label class="field"><span>Usuario de Steam o SteamID64</span><input id="steamUser" placeholder="ej: yosoymitxel" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
    <label class="field"><span>Moneda de conversión</span><select id="curSel"></select></label>
    <div><span class="lbl">Mis bancos y tarjetas</span><div class="chips" id="profBanks"></div></div>
   </div>
   <div class="stack">
    <h3 class="sec">Avisos</h3>
-   <p class="mut" id="pushMsg">Te avisa en este aparato cuando hay algo nuevo, aunque no tengas el panel abierto.</p>
+   <p class="mut" id="pushMsg"></p>
    <div class="chips" id="notifyChips"></div>
    <div><button class="btn sm" id="pushOn" type="button">Activar avisos</button> <button class="btn sm ghost" id="pushOff" type="button" hidden>Desactivar</button></div>
   </div>
@@ -203,7 +209,7 @@
  </div>
 </dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=20261128-1"></script>
+<div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
+<script type="module" src="app.js?v=20261129-1"></script>
 </body>
 </html>
