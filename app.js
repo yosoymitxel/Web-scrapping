@@ -752,12 +752,42 @@ route();
 
 // Productos: abre el buscador de cada tienda (sin scraping)
 const GENERAL = [['Rebuscate','https://rebuscate.com/?q=']];
-const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q=']];
+const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query=']];
 const normalizeProductName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const safeProductUrl = value => {
   try { const u = new URL(String(value || ''), location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
 };
 const sameProductModel = isSameProductModel;
+const storeKey = name => normalizeProductName(name);
+const drawShopDirectory = (query, items = []) => {
+  const counts = new Map();
+  for (const item of items) {
+    const key = storeKey(item.shop);
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const withResults = SHOPS
+    .filter(([name]) => counts.has(storeKey(name)))
+    .sort((a, b) => counts.get(storeKey(b[0])) - counts.get(storeKey(a[0])) || a[0].localeCompare(b[0], 'es'));
+  const foundKeys = new Set(withResults.map(([name]) => storeKey(name)));
+  const withoutResults = [...GENERAL, ...SHOPS].filter(([name]) => !foundKeys.has(storeKey(name)));
+  const renderLinks = (stores, showCount = false) => stores.map(([name, base]) => {
+    const url = base.includes('{q}') ? base.replace('{q}', encodeURIComponent(query)) : base + encodeURIComponent(query);
+    const count = counts.get(storeKey(name)) || 0;
+    return '<a class="chip shop-link" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Buscar ' + esc(query) + ' en ' + esc(name) + '">' +
+      '<span>' + esc(name) + '</span>' +
+      (showCount && count ? '<b class="shop-count">' + count + '</b>' : '') +
+      '<svg class="ic shop-external" role="img" aria-label="Enlace externo"><use href="#i-external-link"/></svg></a>';
+  }).join('');
+  const group = (title, note, stores, showCount = false) => stores.length
+    ? '<section class="shop-link-group"><div class="shop-link-heading"><strong>' + title + '</strong><span>' + note + '</span></div><div class="chips">' + renderLinks(stores, showCount) + '</div></section>'
+    : '';
+  const hasResults = withResults.length > 0;
+  $('plinks').innerHTML = '<div class="shop-directory" aria-label="Buscadores de tiendas">' +
+    group('Con resultados', 'Productos encontrados por el comparador', withResults, true) +
+    group(hasResults ? 'Buscar en otras tiendas' : 'Buscar manualmente', hasResults ? 'No devolvieron resultados automáticos' : 'El comparador no encontró productos', withoutResults) +
+    '</div>';
+};
+
 const wishKey = p => safeProductUrl(p?.url) || (String(p?.shop || '') + '|' + normalizeProductName(p?.name));
 const isProductWished = p => (profile.productWishlist || []).some(w => wishKey(w) === wishKey(p));
 const wishSnapshot = p => ({
@@ -1240,10 +1270,8 @@ $('pChips').onclick = e => { const n = e.target.closest('[data-s]')?.dataset.s; 
 $('pq').onsubmit = async e => {
   e.preventDefault();
   const raw = e.target.q.value.trim(); if (!raw) return;
-  const q = encodeURIComponent(raw);
-  const row = (t, l) => `<div class="chips"><span class="mut">${t}</span>${l.map(([n, u]) => A(u.includes('{q}') ? u.replace('{q}', q) : u + q, esc(n), 'chip')).join('')}</div>`;
-  $('plinks').innerHTML = `<p class="mut">Buscar directo en cada tienda</p>${row('General', GENERAL)}${row('Electro', SHOPS)}`;
   prod = { items: [], shop: '' };
+  drawShopDirectory(raw, []);
   $('pCategory').value = '';
   $('pMinPrice').value = '';
   $('pMaxPrice').value = '';
@@ -1256,6 +1284,7 @@ $('pq').onsubmit = async e => {
   let ok = true;
   try { prod.items = await searchProducts(raw); } catch { ok = false; }
   if ($('pq').q.value.trim() !== raw) return;
+  drawShopDirectory(raw, ok ? prod.items : []);
   if (!ok) return paged($('pres'), [], prodCard, empty('No se pudieron traer precios. Probá en las tiendas de abajo.'));
   if (!prod.items.length) return paged($('pres'), [], prodCard, empty('Sin resultados con precio. Probá en las tiendas de abajo.'));
   drawProd(); reveal('#pres .pcard');

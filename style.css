@@ -226,6 +226,15 @@ s { opacity: .7; }
 .src a:hover { color: var(--tx); }
 .shops { display: grid; gap: 8px; margin-top: 12px; }
 .shops .mut { align-self: center; min-width: 56px; }
+.shop-directory { display: grid; gap: 14px; margin-top: 12px; }
+.shop-link-group { display: grid; gap: 7px; }
+.shop-link-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
+.shop-link-heading strong { font-weight: 650; color: var(--tx); }
+.shop-link-heading span { color: var(--mut); font-size: 12px; text-align: right; }
+.shop-link { min-height: 38px; gap: 8px; padding: 5px 11px; font-size: 13px; }
+.shop-count { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border-radius: 999px; padding: 0 5px; background: var(--s2); color: var(--tx); font-size: 11px; font-variant-numeric: tabular-nums; }
+.shop-external { width: 13px; height: 13px; opacity: .58; }
+
 .pgrid { align-items: stretch; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
 .pcard { text-align: left; display: flex; flex-direction: column; gap: 8px; justify-content: flex-start; background: var(--s1); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-width: 0; transition: border-color .2s; }
 .pcard:hover { border-color: var(--mut); }
