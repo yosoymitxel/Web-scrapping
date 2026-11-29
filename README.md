@@ -19,3 +19,14 @@ La wishlist de productos se sincroniza por cuenta entre dispositivos. Los avisos
 
 
 La sección «¿Dónde comprás?» permite seguir comercios por cuenta y por un período configurable. `notify` revisa las promociones publicadas en PromoPY cada 3 horas y avisa solo cuando aparece un descuento directo; las cuotas sin interés y el cashback no disparan alertas.
+
+## Ecosistema
+
+Cuatro apps enlazadas entre sí (botón de apps arriba a la derecha en cada una, definido en `Web-scrapping/apps.js`):
+
+| App | Para qué | Enlaces que recibe |
+|---|---|---|
+| [Panel](https://yosoymitxel.github.io/Web-scrapping/) | Precios en tiendas, seguimiento, juegos, cartelera | `?q=producto#compras`, `?area=promos&local=X#compras` |
+| [Compra](https://yosoymitxel.github.io/calculadora-para-descuentos/) | Lista y calculadora con descuentos | `?producto=&precio=&cant=&lugar=#calculadora` |
+| [Promos](https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/) | Descuentos con tarjeta por banco | `?q=local`, `#p=id` |
+| [Cines](https://yosoymitxel.github.io/cines.com.py/) | Cartelera, salas y horarios | `/pelicula/slug/`, `/cine/slug/` |

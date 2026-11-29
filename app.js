@@ -637,7 +637,7 @@ const promoCard = p => `<article class="promo">
       <small>${esc([p.img ? p.bankShort : '', p.when || (p.days || []).join(', '), p.installments ? `${p.installments} cuotas` : ''].filter(Boolean).join(' · ') || (p.category || '').replace(/^\W+/, ''))}</small>${p.cards ? `<small>${esc(p.cards.join(' · '))}</small>` : ''}
 </div>
     <span class="pct">${p.discount_percent ? p.discount_percent + '%' : ''}</span>${hideBtn('p' + p.id, p.title)}
-    <span class="src">${A(p.href || 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/#p=' + encodeURIComponent(p.id || ''), 'Bases ' + esc(p.bankShort))}${A('https://www.google.com/maps/search/' + encodeURIComponent(p.title + ' ' + (mall(p.title) || 'Paraguay')), icon('pin') + 'Mapa', 'map')}</span></article>`;
+    <span class="src">${A(p.href || 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/#p=' + encodeURIComponent(p.id || ''), 'Bases ' + esc(p.bankShort))}${A('https://www.google.com/maps/search/' + encodeURIComponent(p.title + ' ' + (mall(p.title) || 'Paraguay')), icon('pin') + 'Mapa', 'map')}${A(window.yxApps?.url('compra', { lugar: p.title }, 'calculadora') || '#', icon('calc') + 'Calcular')}</span></article>`;
 let prod = {items:[], shop:'', q:''}, pendingProdFilters = null;
 let lastQ = '', hits = [], bankF = '', typeF = 'desc', mallF = '', lastStoreName = '', pendingStoreFilters = null;
 
@@ -939,7 +939,7 @@ const wishCard = w => {
       '</form></div>' +
     wishHistoryMarkup(w) + offersMarkup +
     '<div class="wish-card-footer"><small>' + esc(latest.error ? 'Falló la revisión: ' + latest.error : updated) + '</small>' +
-    '<div class="wish-card-actions"><button class="chip" type="button" data-wish-refresh="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Revisando…' : 'Revisar') + '</button><button class="chip" type="button" data-wish-remove="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>Quitar</button></div></div>' +
+    '<div class="wish-card-actions"><button class="chip" type="button" data-wish-refresh="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Revisando…' : 'Revisar') + '</button><button class="chip" type="button" data-wish-remove="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>Quitar</button>' + calcLink(w.name, currentPrice, current.shop || w.shop) + '</div></div>' +
   '</article>';
 };
 let wishlistGridObserver = null;
@@ -1040,6 +1040,22 @@ const addProductToWishlist = async p => {
   }
   drawProd(true);
 };
+// Promos con tarjeta del local donde está el producto (PromoScraper): el mejor descuento directo, o los bancos con cuotas.
+const shopDeals = shop => {
+  if (!promos) return [];
+  const k = normalizePromoSearchText(shop);
+  return promos.filter(x => !x.expired && normalizePromoSearchText(x.title) === k);
+};
+const cardDeal = p => {
+  const deals = shopDeals(p.shop); if (!deals.length) return '';
+  const best = deals.filter(d => d.discount_percent > 0).sort((a, b) => b.discount_percent - a.discount_percent)[0];
+  const txt = best
+    ? `<b>${pygS(p.price * (1 - best.discount_percent / 100))}</b> con ${esc(best.bankShort)} −${best.discount_percent}%`
+    : `Cuotas con ${esc([...new Set(deals.map(d => d.bankShort))].slice(0, 3).join(', '))}`;
+  return `<button class="pdeal" type="button" data-deal="${esc(p.shop)}" title="Ver promos de ${esc(p.shop)}">${icon('card')}<span>${txt}</span></button>`;
+};
+// Enlace a Compra (calculadora) con el producto, precio y local ya cargados.
+const calcLink = (name, price, shop) => `<a class="chip icon-chip" href="${esc(window.yxApps?.url('compra', { producto: name, precio: price || '', lugar: shop || '' }, 'calculadora') || '#')}" target="_blank" rel="noopener" aria-label="Calcular ${esc(name)} en Compra" title="Calcular en Compra">${icon('calc')}</a>`;
 const prodCard = p => {
   const off = offOf(p);
   const tracked = isProductWished(p);
@@ -1050,10 +1066,10 @@ const prodCard = p => {
       '<span class="pname">' + esc(p.name) + '</span>' +
       priceBox({pyg:p.price, was:p.old > p.price ? p.old : null, off}) +
       '<span class="mut pshop">' + esc(p.shop) + icon('link') + '</span>' +
-    '</a>' +
-    '<button class="chip wish-add" type="button" data-wish-add="' + esc(String(prod.items.indexOf(p))) + '"' +
+    '</a>' + cardDeal(p) +
+    '<div class="pcard-act"><button class="chip wish-add" type="button" data-wish-add="' + esc(String(prod.items.indexOf(p))) + '"' +
       (tracked ? ' aria-pressed="true" disabled' : ' aria-pressed="false"') + '>' +
-      (tracked ? 'Siguiendo' : 'Seguir precio') + '</button></article>';
+      (tracked ? 'Siguiendo' : 'Seguir precio') + '</button>' + calcLink(p.name, p.price, p.shop) + '</div></article>';
 };
 async function searchProducts(q, force = false) {
   const k = q.toLowerCase(), cached = store.get('panel.prod.v3', {})[k];
@@ -1398,6 +1414,7 @@ $('pq').onsubmit = async e => {
   $('pres').hidden = false; $('pChips').innerHTML = '';
   paged($('pres'), [], prodCard, '<div class="skel"></div><div class="skel"></div><div class="skel"></div>');
   let ok = true, why = '';
+  getPromos().then(() => { if (prod.items.length && $('pq').q.value.trim() === raw) drawProd(true); });
   try { prod.items = await searchProducts(raw); } catch (err) { ok = false; why = err?.name === 'TimeoutError' ? 'Las tiendas tardaron demasiado.' : !navigator.onLine ? 'Sin conexión.' : 'El comparador no respondió.'; }
   if ($('pq').q.value.trim() !== raw) return;
   drawShopDirectory(raw, ok ? prod.items : []);
@@ -1409,7 +1426,11 @@ $('pq').onsubmit = async e => {
   pendingProdFilters = null;
   drawProd(); reveal('#pres .pcard');
 };
-$('pres').addEventListener('click', e => { if (e.target.closest('[data-retry="prod"]')) $('pq').requestSubmit(); });
+$('pres').addEventListener('click', e => {
+  if (e.target.closest('[data-retry="prod"]')) return $('pq').requestSubmit();
+  const deal = e.target.closest('[data-deal]')?.dataset.deal;
+  if (deal) { setBuyArea('stores'); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); search(deal); }
+});
 // ?q=producto (&tienda, orden, cat, min, max, desc) abre Compras con la búsqueda y los filtros (enlace compartible)
 { const q = startParams.get('q'); if (q && !startParams.has('local')) {
   pendingProdFilters = Object.fromEntries(startParams);
@@ -1432,6 +1453,16 @@ const inCine = (a, c, s) => (!c || chainOf(a.cine) === c) && (!s || sedeOf(a.cin
 const hasM = (m, c, s, g) => (!g || (m.genres || []).includes(g)) && m.at.some(a => inCine(a, c, s));
 const cnt = (c, s, g) => movies.filter(m => hasM(m, c, s, g)).length;
 const chip = (attr, v, label, n, on) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}<i>${n}</i></button>`;
+const cinesSlug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sin-titulo';
+const cinesUrl = m => 'https://yosoymitxel.github.io/cines.com.py/pelicula/' + cinesSlug(m.title) + '/';
+// Promos con tarjeta para ir al cine, desde PromoScraper.
+const drawCinePromos = async () => {
+  await getPromos();
+  const list = (promos || []).filter(p => !p.expired && /\bcine/i.test(p.title)).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0));
+  $('cinePromos').hidden = !list.length;
+  $('cinePromos').innerHTML = list.length ? '<h3>Con tarjeta</h3><div class="chips">' + list.slice(0, 8).map(p => `<a class="chip cine-deal" href="${esc(p.href || window.yxApps?.url('promos', { q: p.title }) || '#')}" target="_blank" rel="noopener">${p.discount_percent ? `<b>−${p.discount_percent}%</b>` : ''}${esc(p.title)}<i>${esc(p.bankShort)}${p.days?.length && !p.days.includes('Todos') ? ' · ' + esc(p.days.map(d => d.slice(0, 3)).join(' ')) : ''}</i></a>`).join('') + `<a class="chip" href="${esc(window.yxApps?.url('promos', { q: 'cine' }) || '#')}" target="_blank" rel="noopener">Ver todas${icon('link')}</a></div>` : '';
+};
+drawCinePromos();
 const drawCine = () => {
   const chains = [...new Set(movies.flatMap(m => m.at.map(a => chainOf(a.cine))))].sort((a, b) => (a === 'Otros cines') - (b === 'Otros cines') || cnt(b, '', fl.g) - cnt(a, '', fl.g));
   if (fl.c && !chains.includes(fl.c)) fl.c = '';
@@ -1447,7 +1478,7 @@ const drawCine = () => {
   paged($('movies'), list, m => {
     const at = m.at.filter(a => inCine(a, fl.c, fl.s));
     return `<article class="movie">
-    <a class="poster" href="${esc(m.url)}" target="_blank" rel="noopener" aria-label="${esc(m.title)}">${im(m.img, m.title)}</a>
+    <a class="poster" href="${esc(cinesUrl(m))}" target="_blank" rel="noopener" aria-label="${esc(m.title)} en Cines">${im(m.img, m.title)}</a>
     <strong>${esc(m.title)}</strong>${m.genres?.length ? `<small class="mut">${esc(m.genres.slice(0, 2).join(' · '))}</small>` : ''}
     <details class="inc"><summary>${at.length === 1 ? 'Horarios' : at.length + ' sedes'}</summary><ul>${at.map(a => `<li><span>${esc(a.cine)}</span><small>${esc(a.times.join(' · '))}</small></li>`).join('')}</ul></details>
   </article>`; }, empty('Ninguna película con esos filtros.'));

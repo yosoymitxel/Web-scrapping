@@ -703,3 +703,21 @@ a.chip { gap: 6px; }
 .range-track input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--ac); border: 3px solid var(--s1); cursor: grab; }
 .range-track input:active::-webkit-slider-thumb { transform: scale(1.15); cursor: grabbing; }
 .range-track input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--ac-dim); outline-offset: 2px; }
+
+/* Vínculos entre apps: promo con tarjeta en el producto, calcular en Compra, promos de cine */
+.pdeal { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: var(--green-c); color: var(--green-onc); font-size: 12px; text-align: left; cursor: pointer; }
+.pdeal .ic { width: 14px; height: 14px; flex: none; }
+.pdeal b { font-weight: 700; }
+.pdeal:hover { filter: brightness(1.08); }
+.pcard-act { display: flex; gap: 6px; }
+.pcard-act .wish-add { flex: 1; }
+.icon-chip { justify-content: center; width: 44px; padding: 0; flex: none; }
+.icon-chip .ic { width: 18px; height: 18px; }
+.wish-card-actions .icon-chip { min-height: 38px; width: 40px; }
+.cine-promos { margin-top: 16px; padding: 14px; border-radius: var(--r); background: var(--pink-c); color: var(--pink-onc); }
+.cine-promos h3 { margin: 0 0 10px; font: 700 14px var(--body); }
+.cine-promos .chip { border-color: color-mix(in srgb, currentColor 30%, transparent); color: inherit; gap: 6px; }
+.cine-promos .chip b { font-weight: 800; }
+.cine-promos .chip i { opacity: .75; }
+.yx-apps-btn { color: var(--tx); border-color: var(--line) !important; background: var(--s1) !important; }
+@media (max-width: 720px) { .acct-btn { margin-left: 0; } .fx { margin-right: auto; } }
