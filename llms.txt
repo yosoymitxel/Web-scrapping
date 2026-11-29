@@ -18,17 +18,28 @@ GET https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=QUÉ_BUSCAR
 Ejemplo: https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=xiaomi%20buds%20pro
 
 Devuelve una lista ordenada de menor a mayor precio. Cada elemento: `shop` (tienda), `name`, `price` (₲), `old` (precio anterior, si hay oferta), `off` (% de descuento), `url` (página del producto), `img`.
-Tiendas consultadas: Contimarket, Tienda Naranja, Tecnoga, PC House, Nissei, Cellshop, Wilmar Center, Hogar Feliz, Bristol, Shopping China (Tupi, Mega y Porter bloquean consultas automáticas; buscar a mano). Los resultados se guardan en caché 6 h. Una lista vacía significa que ninguna de esas tiendas tiene el producto.
+Tiendas consultadas: Contimarket, Tienda Naranja, Tecnoga, PC House, Nissei, Cellshop, Wilmar Center, Hogar Feliz, Bristol, Shopping China y Unicentro (Tupi, Mega y Porter bloquean consultas automáticas; buscar a mano). Para ver cuántos productos trajo cada tienda y sus errores, añadí `&debug=1`. Los resultados se guardan en caché 6 h. Una lista vacía significa que ninguna de esas tiendas tiene el producto.
 
-Para forzar una consulta nueva que omita esa caché y vuelva a consultar las tiendas, añadí `&refresh=1` a la URL. La wishlist del panel guarda el precio inicial y el historial de revisiones; la actualización es manual y también muestra el mismo modelo más barato en otra tienda y otros productos más económicos de la misma búsqueda.
+Para forzar una consulta nueva que omita esa caché y vuelva a consultar las tiendas, añadí `&refresh=1` a la URL. La sección «Precios que sigo» del panel guarda el precio inicial, el historial y un precio objetivo; se revisa sola cada 3 h (o a mano) y muestra el mismo modelo más barato en otra tienda.
 
 Para buscar a mano en otras tiendas: Mega Electrónicos https://megaelectronicos.com.py/producto/buscar/?search=QUÉ, Porter https://porter.com.py/index.php?route=product/search&search=QUÉ, Visuar https://visuar.com.py/searchiqit?s=QUÉ, Compulandia https://www.compulandia.com.py/py/store?q=QUÉ.
 
 ## Enlaces compartibles del panel
 
-- Productos: https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras (opcionales: `tienda`, `orden`=pa|pd|off|n, `cat`, `min`, `max`, `desc=1`)
+- Productos: https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras (opcionales: `estricta=1`, `afinar`, `tienda`, `orden`=pa|pd|off|n, `cat`, `min`, `max`, `desc=1`)
+  - `estricta=1`: solo productos cuyo título tiene todas las palabras de `q`.
+  - `afinar`: filtra por palabras del título. Palabras separadas por espacio: todas; `42/43`: cualquiera de esas; `-32`: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: `?q=tv&afinar=40/42/43%20-32#compras`.
+  - Cada producto muestra la mejor promo con tarjeta de su tienda (de promos.json).
 - Promos de un local: https://yosoymitxel.github.io/Web-scrapping/?area=promos&local=LOCAL#compras (opcionales: `tipo`=cuotas|todo, `banco`, `shopping`)
 - Cartelera: https://yosoymitxel.github.io/Web-scrapping/?cadena=Cinemark&genero=Terror#cine (opcional: `sede`)
+
+## Apps relacionadas
+
+El panel es una de cuatro apps enlazadas entre sí (botón de apps arriba a la derecha):
+
+- Compra (lista y calculadora con descuentos): https://yosoymitxel.github.io/calculadora-para-descuentos/?producto=NOMBRE&precio=PRECIO&cant=1&lugar=LOCAL#calculadora abre la calculadora con ese producto cargado.
+- Promos (descuentos con tarjeta por banco): https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/?q=LOCAL ; `#p=ID` abre una promo.
+- Cines (cartelera, salas y horarios, HTML estático): https://yosoymitxel.github.io/cines.com.py/ ; películas en `/pelicula/SLUG/` y salas en `/cine/SLUG/`, con descuentos para ir al cine.
 
 ## Promociones con tarjetas por comercio
 
@@ -47,4 +58,4 @@ Para buscar a mano en otras tiendas: Mega Electrónicos https://megaelectronicos
 
 ## Enlace para personas
 
-https://yosoymitxel.github.io/Web-scrapping/?q=QUÉ abre el panel con la búsqueda de precios ya hecha.
+https://yosoymitxel.github.io/Web-scrapping/?q=QUÉ#compras abre el panel con la búsqueda de precios ya hecha. Las secciones son `#juegos`, `#compras`, `#cine` y `#asphalt` (Más); el panel reescribe la URL con los filtros activos para que se pueda compartir.

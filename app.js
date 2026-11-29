@@ -1,6 +1,6 @@
 import { findWishlistMatch, isSameProductModel } from './supabase/functions/notify/product-matching.mjs?v=20261120-4';
 import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions/notify/wishlist-tracking.mjs?v=20261126-1';
-import { categoryOfProduct, filterProducts } from './scripts/product-filters.mjs?v=20261125-2';
+import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms } from './scripts/product-filters.mjs?v=20261129-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
@@ -735,7 +735,7 @@ const drawPromos = () => {
 };
 urlState.tarjetas = () => buyArea === 'stores'
   ? { area: 'promos', local: lastQ, tipo: lastQ && typeF !== 'desc' ? typeF || 'todo' : '', banco: bankF, shopping: mallF }
-  : { q: prod.q || '', tienda: prod.shop, orden: $('pSort').value !== 'pa' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true' };
+  : { q: prod.q || '', estricta: $('pStrict').checked, afinar: $('pRefine').value.trim(), tienda: prod.shop, orden: $('pSort').value !== 'pa' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true' };
 const search = async q => {
   q = q.trim(); if (!q) return;
   lastQ = q;
@@ -1096,6 +1096,8 @@ const drawProd = (preservePage = false) => {
   $('pCategory').value = categories.includes(selectedCategory) ? selectedCategory : '';
   $('pChips').innerHTML = items.length ? ['', ...shops].map(n => '<button class="chip" data-s="' + esc(n) + '" aria-pressed="' + (n === prod.shop) + '">' + esc(n || 'Todas') + '<i>' + (n ? items.filter(p => p.shop === n).length : items.length) + '</i></button>').join('') : '';
   $('pTools').hidden = !items.length;
+  const refineT = parseTerms($('pRefine').value);
+  $('pRefine').closest('.refine').classList.toggle('on', !!$('pRefine').value.trim());
   const minPrice = $('pMinPrice').value === '' ? null : Number($('pMinPrice').value);
   const maxPrice = $('pMaxPrice').value === '' ? null : Number($('pMaxPrice').value);
   const invalidRange = minPrice !== null && maxPrice !== null && minPrice > maxPrice;
@@ -1105,13 +1107,14 @@ const drawProd = (preservePage = false) => {
     minPrice: Number.isFinite(minPrice) ? minPrice : null,
     maxPrice: Number.isFinite(maxPrice) ? maxPrice : null,
     onlyOff: $('pOff').getAttribute('aria-pressed') === 'true',
-  }).sort(sorts[$('pSort').value]);
+  }).filter(p => matchesTerms(p.name, refineT) && (!$('pStrict').checked || matchesTerms(p.name, strictTerms(prod.q))))
+    .sort(sorts[$('pSort').value]);
   $('pResultCount').textContent = invalidRange ? 'Rango inválido' : filtered.length === items.length ? items.length + ' productos' : filtered.length + ' de ' + items.length;
   paged(
     $('pres'),
     filtered,
     prodCard,
-    empty(invalidRange ? 'El mínimo supera al máximo.' : 'Ningún producto con estos filtros.'),
+    invalidRange ? empty('El mínimo supera al máximo.') : $('pRefine').value.trim() || $('pStrict').checked ? empty('Ningún título coincide. <button class="link" type="button" data-unrefine>Quitar afinado y estricta</button>') : empty('Ningún producto con estos filtros.'),
     12,
     preservePage
   );
@@ -1393,6 +1396,13 @@ document.addEventListener('visibilitychange', async () => {
 });
 $('pSort').onchange = () => drawProd();
 $('pCategory').onchange = () => drawProd();
+let refineTimer;
+$('pRefine').oninput = () => { clearTimeout(refineTimer); refineTimer = setTimeout(() => drawProd(), 160); };
+$('pRefine').onfocus = () => { $('pRefineHelp').hidden = false; };
+$('pRefine').onblur = () => { $('pRefineHelp').hidden = true; };
+$('pRefine').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+try { $('pStrict').checked = startParams.has('estricta') ? startParams.get('estricta') === '1' : localStorage.getItem('panel.strict') === '1'; } catch {}
+$('pStrict').onchange = () => { try { localStorage.setItem('panel.strict', $('pStrict').checked ? '1' : '0'); } catch {} if (prod.items.length) { drawProd(); reveal('#pres .pcard'); } else syncURL(); };
 $('pMinR').oninput = () => onRange('min');
 $('pMaxR').oninput = () => onRange('max');
 $('pOff').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); drawProd(); };
@@ -1405,10 +1415,11 @@ $('pq').onsubmit = async e => {
   drawShopDirectory(raw, []);
   $('pCategory').value = '';
   $('pMinPrice').value = '';
+  $('pRefine').value = '';
   $('pMaxPrice').value = '';
   $('pSort').value = 'pa';
   $('pOff').setAttribute('aria-pressed', 'false');
-  if (pendingProdFilters) { const f = pendingProdFilters; prod.shop = f.tienda || ''; $('pSort').value = ['pa','pd','off','n'].includes(f.orden) ? f.orden : 'pa'; $('pMinPrice').value = f.min || ''; $('pMaxPrice').value = f.max || ''; $('pOff').setAttribute('aria-pressed', String(f.desc === '1')); }
+  if (pendingProdFilters) { const f = pendingProdFilters; prod.shop = f.tienda || ''; $('pSort').value = ['pa','pd','off','n'].includes(f.orden) ? f.orden : 'pa'; $('pMinPrice').value = f.min || ''; $('pMaxPrice').value = f.max || ''; $('pOff').setAttribute('aria-pressed', String(f.desc === '1')); $('pRefine').value = f.afinar || ''; }
   $('pResultCount').textContent = '';
   syncURL();
   $('pTools').hidden = true;
@@ -1429,6 +1440,7 @@ $('pq').onsubmit = async e => {
 };
 $('pres').addEventListener('click', e => {
   if (e.target.closest('[data-retry="prod"]')) return $('pq').requestSubmit();
+  if (e.target.closest('[data-unrefine]')) { $('pRefine').value = ''; $('pStrict').checked = false; $('pStrict').onchange(); return drawProd(); }
   const deal = e.target.closest('[data-deal]')?.dataset.deal;
   if (deal) { setBuyArea('stores'); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); search(deal); }
 });

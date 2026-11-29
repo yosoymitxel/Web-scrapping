@@ -36,3 +36,24 @@ export const filterProducts = (items, { shop = '', category = '', minPrice = nul
       (maxPrice === null || price <= maxPrice) &&
       (!onlyOff || Number(product.off) > 0 || Number(product.old) > price);
   });
+
+// Afinar por texto: "midas 40/42/43 -32" → todas las palabras, "/" o "," = cualquiera de esas, "-" = excluir.
+// Coincide al inicio de palabra; los números exigen el número entero (42 no coincide con 142 ni 420, sí con 42").
+const termRegex = term => new RegExp('(^| )' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/^\d+$/.test(term) ? '(?![0-9])' : ''));
+export const parseTerms = query => {
+  const all = [], none = [];
+  for (const raw of String(query || '').trim().split(/\s+/).filter(Boolean)) {
+    const exclude = raw.startsWith('-') && raw.length > 1;
+    const options = raw.replace(/^-/, '').split(/[\/,|]/).map(normalize).filter(Boolean);
+    if (!options.length) continue;
+    (exclude ? none : all).push(options.map(termRegex));
+  }
+  return { all, none };
+};
+export const matchesTerms = (name, terms) => {
+  if (!terms || (!terms.all.length && !terms.none.length)) return true;
+  const text = normalize(name);
+  return terms.all.every(group => group.some(re => re.test(text))) && !terms.none.some(group => group.some(re => re.test(text)));
+};
+// Búsqueda estricta: el título tiene que contener todas las palabras de la búsqueda (las de 1 letra se ignoran).
+export const strictTerms = query => parseTerms(normalize(query).split(' ').filter(w => w.length > 1).join(' '));

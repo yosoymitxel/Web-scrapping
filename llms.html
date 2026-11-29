@@ -2,8 +2,8 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel: guía para IA</title><meta name="description" content="Cómo leer los datos del Panel sin JavaScript"></head><body>
 <!-- Generado desde llms.txt -->
 <h1>Panel (yosoymitxel.github.io/Web-scrapping)</h1>
-<p><em>t; Panel personal para Paraguay: precios de productos en tiendas paraguayas (en guaraníes), promociones con tarjetas bancarias, cartelera de cines, juegos gratis y códigos de Asphalt.</em></p>
-<p><em>t; La página se arma con JavaScript, así que su HTML no trae los datos. Para leerlos, usá directamente estas URLs, que devuelven JSON sin JavaScript.</em></p>
+<p><em>Panel personal para Paraguay: precios de productos en tiendas paraguayas (en guaraníes), promociones con tarjetas bancarias, cartelera de cines, juegos gratis y códigos de Asphalt.</em></p>
+<p><em>La página se arma con JavaScript, así que su HTML no trae los datos. Para leerlos, usá directamente estas URLs, que devuelven JSON sin JavaScript.</em></p>
 <h2>Buscar el precio de un producto</h2>
 <p>Página HTML (text/html) con una tabla de precios, para lectores que solo aceptan HTML:</p>
 <p>GET <a href="https://precios.yosoymitxel.workers.dev/?q=QUÉ_BUSCAR">https://precios.yosoymitxel.workers.dev/?q=QUÉ_BUSCAR</a></p>
@@ -12,8 +12,27 @@
 <p>GET <a href="https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=QUÉ_BUSCAR">https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=QUÉ_BUSCAR</a></p>
 <p>Ejemplo: <a href="https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=xiaomi%20buds%20pro">https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=xiaomi%20buds%20pro</a></p>
 <p>Devuelve una lista ordenada de menor a mayor precio. Cada elemento: <code>shop</code> (tienda), <code>name</code>, <code>price</code> (₲), <code>old</code> (precio anterior, si hay oferta), <code>off</code> (% de descuento), <code>url</code> (página del producto), <code>img</code>.</p>
-<p>Tiendas consultadas: Contimarket, Tienda Naranja, Tecnoga, Nissei, Cellshop, Wilmar Center, Hogar Feliz. Los resultados se guardan en caché 6 h. Una lista vacía significa que ninguna de esas tiendas tiene el producto.</p>
+<p>Tiendas consultadas: Contimarket, Tienda Naranja, Tecnoga, PC House, Nissei, Cellshop, Wilmar Center, Hogar Feliz, Bristol, Shopping China y Unicentro (Tupi, Mega y Porter bloquean consultas automáticas; buscar a mano). Para ver cuántos productos trajo cada tienda y sus errores, añadí <code>&amp;debug=1</code>. Los resultados se guardan en caché 6 h. Una lista vacía significa que ninguna de esas tiendas tiene el producto.</p>
+<p>Para forzar una consulta nueva que omita esa caché y vuelva a consultar las tiendas, añadí <code>&amp;refresh=1</code> a la URL. La sección «Precios que sigo» del panel guarda el precio inicial, el historial y un precio objetivo; se revisa sola cada 3 h (o a mano) y muestra el mismo modelo más barato en otra tienda.</p>
 <p>Para buscar a mano en otras tiendas: Mega Electrónicos <a href="https://megaelectronicos.com.py/producto/buscar/?search=QUÉ">https://megaelectronicos.com.py/producto/buscar/?search=QUÉ</a>, Porter <a href="https://porter.com.py/index.php?route=product/search&amp;search=QUÉ">https://porter.com.py/index.php?route=product/search&amp;search=QUÉ</a>, Visuar <a href="https://visuar.com.py/searchiqit?s=QUÉ">https://visuar.com.py/searchiqit?s=QUÉ</a>, Compulandia <a href="https://www.compulandia.com.py/py/store?q=QUÉ">https://www.compulandia.com.py/py/store?q=QUÉ</a>.</p>
+<h2>Enlaces compartibles del panel</h2>
+<ul>
+<li>Productos: <a href="https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras">https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras</a> (opcionales: <code>estricta=1</code>, <code>afinar</code>, <code>tienda</code>, <code>orden</code>=pa|pd|off|n, <code>cat</code>, <code>min</code>, <code>max</code>, <code>desc=1</code>)
+<ul>
+<li><code>estricta=1</code>: solo productos cuyo título tiene todas las palabras de <code>q</code>.</li>
+<li><code>afinar</code>: filtra por palabras del título. Palabras separadas por espacio: todas; <code>42/43</code>: cualquiera de esas; <code>-32</code>: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: <code>?q=tv&amp;afinar=40/42/43%20-32#compras</code>.</li>
+<li>Cada producto muestra la mejor promo con tarjeta de su tienda (de promos.json).</li>
+</ul></li>
+<li>Promos de un local: <a href="https://yosoymitxel.github.io/Web-scrapping/?area=promos&amp;local=LOCAL#compras">https://yosoymitxel.github.io/Web-scrapping/?area=promos&amp;local=LOCAL#compras</a> (opcionales: <code>tipo</code>=cuotas|todo, <code>banco</code>, <code>shopping</code>)</li>
+<li>Cartelera: <a href="https://yosoymitxel.github.io/Web-scrapping/?cadena=Cinemark&amp;genero=Terror#cine">https://yosoymitxel.github.io/Web-scrapping/?cadena=Cinemark&amp;genero=Terror#cine</a> (opcional: <code>sede</code>)</li>
+</ul>
+<h2>Apps relacionadas</h2>
+<p>El panel es una de cuatro apps enlazadas entre sí (botón de apps arriba a la derecha):</p>
+<ul>
+<li>Compra (lista y calculadora con descuentos): <a href="https://yosoymitxel.github.io/calculadora-para-descuentos/?producto=NOMBRE&amp;precio=PRECIO&amp;cant=1&amp;lugar=LOCAL#calculadora">https://yosoymitxel.github.io/calculadora-para-descuentos/?producto=NOMBRE&amp;precio=PRECIO&amp;cant=1&amp;lugar=LOCAL#calculadora</a> abre la calculadora con ese producto cargado.</li>
+<li>Promos (descuentos con tarjeta por banco): <a href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/?q=LOCAL">https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/?q=LOCAL</a> ; <code>#p=ID</code> abre una promo.</li>
+<li>Cines (cartelera, salas y horarios, HTML estático): <a href="https://yosoymitxel.github.io/cines.com.py/">https://yosoymitxel.github.io/cines.com.py/</a> ; películas en <code>/pelicula/SLUG/</code> y salas en <code>/cine/SLUG/</code>, con descuentos para ir al cine.</li>
+</ul>
 <h2>Promociones con tarjetas por comercio</h2>
 <ul>
 <li><a href="https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json">https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json</a> : todas las promociones bancarias vigentes (banco, comercio, descuento, días).</li>
@@ -30,5 +49,5 @@
 <li><a href="https://yosoymitxel.github.io/Web-scrapping/data/playtest.json">https://yosoymitxel.github.io/Web-scrapping/data/playtest.json</a> : demos y playtests de Steam</li>
 </ul>
 <h2>Enlace para personas</h2>
-<p><a href="https://yosoymitxel.github.io/Web-scrapping/?q=QUÉ">https://yosoymitxel.github.io/Web-scrapping/?q=QUÉ</a> abre el panel con la búsqueda de precios ya hecha.</p>
+<p><a href="https://yosoymitxel.github.io/Web-scrapping/?q=QUÉ#compras">https://yosoymitxel.github.io/Web-scrapping/?q=QUÉ#compras</a> abre el panel con la búsqueda de precios ya hecha. Las secciones son <code>#juegos</code>, <code>#compras</code>, <code>#cine</code> y <code>#asphalt</code> (Más); el panel reescribe la URL con los filtros activos para que se pueda compartir.</p>
 </body></html>

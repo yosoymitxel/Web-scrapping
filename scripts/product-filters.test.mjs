@@ -58,3 +58,22 @@ test('no incluye productos por encima o debajo del rango ni trata categorías de
   assert.deepEqual(filterProducts(products, { minPrice: 1000000, maxPrice: 2000000 }), [products[1]]);
   assert.deepEqual(filterProducts(products, { category: 'Otros' }), [products[2]]);
 });
+
+test('afinar incluye cualquiera de un grupo y excluye con guion', async () => {
+  const { parseTerms, matchesTerms } = await import('./product-filters.mjs');
+  const t = parseTerms('tv 40/42/43 -32');
+  assert.equal(matchesTerms('Smart TV Samsung 42" 4K', t), true);
+  assert.equal(matchesTerms('TV LG 43 pulgadas', t), true);
+  assert.equal(matchesTerms('TV Jam 32" con 42 canales', t), false);
+  assert.equal(matchesTerms('TV TCL 142cm', t), false);
+  assert.equal(matchesTerms('Monitor 42"', t), false);
+  assert.equal(matchesTerms('Ventilador Midas Confort', parseTerms('midas confort')), true);
+  assert.equal(matchesTerms('Ventilador Midas Turbo', parseTerms('midas confort')), false);
+});
+
+test('búsqueda estricta exige todas las palabras del título', async () => {
+  const { strictTerms, matchesTerms } = await import('./product-filters.mjs');
+  const t = strictTerms('ventilador Midas confort');
+  assert.equal(matchesTerms('VENTILADOR DE PIE MIDAS CONFORT 18"', t), true);
+  assert.equal(matchesTerms('Ventilador Tokyo 16"', t), false);
+});
