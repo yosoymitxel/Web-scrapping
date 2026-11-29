@@ -200,6 +200,26 @@ async function cellshop(q: string): Promise<P[]> {
 
 // WooCommerce genérico: título del producto en un <a>, precio en woocommerce-Price-amount (<ins>/<del> si hay oferta)
 const wooAmounts = (s: string) => [...s.matchAll(/woocommerce-Price-amount[^>]*>[\s\S]*?<\/bdi>/g)].map(m => gs(ent(m[0])));
+
+async function pchouse(q: string): Promise<P[]> {
+  const endpoint = 'https://www.pchouse.com.py/wp-json/wc/store/v1/products?search=' + encodeURIComponent(q) + '&per_page=100';
+  const raw = await html(endpoint);
+  const items = JSON.parse(raw);
+  if (!Array.isArray(items)) throw new Error('PC House returned an invalid product list');
+  const products = items.map(item => {
+    const prices = item.prices || {};
+    const image = item.images?.[0]?.src || item.images?.[0]?.thumbnail || '';
+    return done(
+      'PC House',
+      ent(String(item.name || '')),
+      gs(String(prices.price || '')),
+      gs(String(prices.regular_price || '')),
+      String(image),
+      String(item.permalink || '')
+    );
+  }).filter(Boolean) as P[];
+  return [...new Map(products.map(product => [product.url, product])).values()];
+}
 async function wilmar(q: string): Promise<P[]> {
   const b = await html('https://wilmarcenter.com.py/?s=' + encodeURIComponent(q) + '&post_type=product');
   return b.split('<div class="etheme-product-grid-image">').slice(1).map(blk => {
@@ -248,7 +268,7 @@ async function porter(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol]];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => '₲ ' + n.toLocaleString('es-PY');
