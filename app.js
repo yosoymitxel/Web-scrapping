@@ -992,16 +992,16 @@ const prodCard = p => {
       (tracked ? 'En wishlist' : 'Seguir precio') + '</button></article>';
 };
 async function searchProducts(q, force = false) {
-  const k = q.toLowerCase(), cached = store.get('panel.prod.v2', {})[k];
+  const k = q.toLowerCase(), cached = store.get('panel.prod.v3', {})[k];
   if (!force && cached && Date.now() - cached.t < 6 * 36e5) return cached.data;
   const url = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=' + encodeURIComponent(q) + (force ? '&refresh=1' : '');
   const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error(r.status);
   const d = (await r.json()).filter(p => Number.isFinite(p.price) && p.price > 0);
-  const latestCache = store.get('panel.prod.v2', {});
+  const latestCache = store.get('panel.prod.v3', {});
   latestCache[k] = {t:Date.now(), data:d};
   const keep = Object.entries(latestCache).sort((x,y) => y[1].t - x[1].t).slice(0,12);
-  store.set('panel.prod.v2', Object.fromEntries(keep));
+  store.set('panel.prod.v3', Object.fromEntries(keep));
   return d;
 }
 let prod = {items:[], shop:''};

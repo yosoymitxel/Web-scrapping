@@ -187,6 +187,64 @@ async function pchouse(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
   return [...new Map(products.map(product => [product.url, product])).values()];
 }
+
+// Shopping China: resultados renderizados en HTML por Rails; páginas de 24 productos.
+function shoppingChinaPageProducts(page: string): P[] {
+  const starts = [...page.matchAll(/<div\b(?=[^>]*class=["'][^"']*\bsc-prod-card-shell\b[^"']*["'])[^>]*>/gi)];
+  return starts.map((match, index) => {
+    const start = match.index ?? 0;
+    const end = starts[index + 1]?.index ?? page.length;
+    const card = page.slice(start, end);
+    const link = card.match(/<a\b(?=[^>]*class=["'][^"']*\bsc-prod-card-link\b[^"']*["'])[^>]*href=["']([^"']+)["']/i);
+    const name = card.match(/<span\b[^>]*class=["'][^"']*\bprod-title\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+    const price = card.match(/<span\b[^>]*class=["'][^"']*\blightning-prod-sale\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+    const image = card.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+    if (!link || !name || !price) return null;
+
+    let productUrl = '', imageUrl = '';
+    try { productUrl = new URL(link[1].replace(/&amp;/g, '&'), 'https://www.shoppingchina.com.py').href; } catch { return null; }
+    try { imageUrl = image?.[1] ? new URL(image[1].replace(/&amp;/g, '&'), 'https://www.shoppingchina.com.py').href : ''; } catch { imageUrl = ''; }
+
+    return done('Shopping China', ent(name[1]), gs(ent(price[1])), 0, imageUrl, productUrl);
+  }).filter(Boolean) as P[];
+}
+
+async function shoppingChina(q: string): Promise<P[]> {
+  const origin = 'https://www.shoppingchina.com.py';
+  const searchUrl = origin + '/site/search?query=' + encodeURIComponent(q);
+  const firstPage = await html(searchUrl);
+  const firstProducts = shoppingChinaPageProducts(firstPage);
+  if (!firstProducts.length) throw new Error('Shopping China returned no parseable products');
+
+  const totalMatch = firstPage.match(/Mostrando productos[\s\S]*?<b[^>]*>\s*[\d.]+\s*-\s*[\d.]+\s*<\/b>\s*de\s*<b[^>]*>\s*([\d.]+)\s*<\/b>/i);
+  const totalProducts = totalMatch ? gs(totalMatch[1]) : 0;
+  const pageLinksFound = pageLinks(firstPage, url => url.pathname === '/site/search' && url.searchParams.get('query')?.toLowerCase() === q.toLowerCase(), origin);
+  const linkedPages = pageLinksFound.map(link => Number(new URL(link).searchParams.get('page') || 1)).filter(Number.isFinite);
+  const pageCountFromLinks = linkedPages.length ? Math.max(...linkedPages) : 1;
+  const pageSize = firstProducts.length || 24;
+  const pageCountFromTotal = totalProducts ? Math.ceil(totalProducts / pageSize) : 1;
+  // Límite defensivo: las búsquedas normales tienen pocas páginas; evita consultas descontroladas.
+  const pageCount = Math.min(8, Math.max(1, pageCountFromLinks, pageCountFromTotal));
+
+  const products = [...firstProducts];
+  const urls = Array.from({ length: pageCount - 1 }, (_, index) =>
+    origin + '/site/search?page=' + (index + 2) + '&query=' + encodeURIComponent(q)
+  );
+
+  // Máximo tres páginas en paralelo para no golpear innecesariamente el catálogo.
+  for (let offset = 0; offset < urls.length; offset += 3) {
+    const batch = urls.slice(offset, offset + 3);
+    const results = await Promise.allSettled(batch.map(url => html(url)));
+    for (const result of results) {
+      if (result.status === 'fulfilled') products.push(...shoppingChinaPageProducts(result.value));
+    }
+  }
+
+  const unique = [...new Map(products.filter(p => p.url).map(p => [p.url, p])).values()];
+  if (!unique.length) throw new Error('Shopping China returned no products');
+  return unique;
+}
+
 async function wilmar(q: string): Promise<P[]> {
   const b = await html('https://wilmarcenter.com.py/?s=' + encodeURIComponent(q) + '&post_type=product');
   return b.split('<div class="etheme-product-grid-image">').slice(1).map(blk => {
@@ -235,7 +293,7 @@ async function porter(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Bristol', bristol]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Bristol', bristol], ['Shopping China', shoppingChina]];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => '₲ ' + n.toLocaleString('es-PY');
