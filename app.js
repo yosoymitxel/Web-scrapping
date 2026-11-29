@@ -831,7 +831,8 @@ const drawShopDirectory = (query, items = []) => {
   const foundKeys = new Set(withResults.map(([name]) => storeKey(name)));
   const withoutResults = [...GENERAL, ...SHOPS].filter(([name]) => !foundKeys.has(storeKey(name)));
   const renderLinks = (stores, showCount = false) => stores.map(([name, base]) => {
-    const url = base.includes('{q}') ? base.replace('{q}', encodeURIComponent(query)) : base + encodeURIComponent(query);
+    const slug = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const url = base.includes('{slug}') ? base.replace('{slug}', encodeURIComponent(slug)).replace(/\{q\}/g, encodeURIComponent(query)) : base.includes('{q}') ? base.replace('{q}', encodeURIComponent(query)) : base + encodeURIComponent(query);
     const count = counts.get(storeKey(name)) || 0;
     return '<a class="chip shop-link" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Buscar ' + esc(query) + ' en ' + esc(name) + '">' +
       '<span>' + esc(name) + '</span>' +
@@ -1072,16 +1073,16 @@ const prodCard = p => {
       (tracked ? 'Siguiendo' : 'Seguir precio') + '</button>' + calcLink(p.name, p.price, p.shop) + '</div></article>';
 };
 async function searchProducts(q, force = false) {
-  const k = q.toLowerCase(), cached = store.get('panel.prod.v3', {})[k];
+  const k = q.toLowerCase(), cached = store.get('panel.prod.v4', {})[k];
   if (!force && cached && Date.now() - cached.t < 6 * 36e5) return cached.data;
   const url = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=' + encodeURIComponent(q) + (force ? '&refresh=1' : '');
   const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error(r.status);
   const d = (await r.json()).filter(p => Number.isFinite(p.price) && p.price > 0);
-  const latestCache = store.get('panel.prod.v3', {});
+  const latestCache = store.get('panel.prod.v4', {});
   latestCache[k] = {t:Date.now(), data:d};
   const keep = Object.entries(latestCache).sort((x,y) => y[1].t - x[1].t).slice(0,12);
-  store.set('panel.prod.v3', Object.fromEntries(keep));
+  store.set('panel.prod.v4', Object.fromEntries(keep));
   return d;
 }
 const offOf = p => p.off || (p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0);

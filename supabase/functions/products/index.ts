@@ -279,6 +279,65 @@ async function shoppingChina(q: string): Promise<P[]> {
   return unique;
 }
 
+
+// Unicentro: API pública de VTEX Intelligent Search; 24 productos por página.
+async function unicentroPage(q: string, from: number): Promise<P[]> {
+  const url = 'https://pyunicentroprod.vtexcommercestable.com.br/api/io/_v/api/intelligent-search/product_search?query=' +
+    encodeURIComponent(q) + '&map=ft&from=' + from + '&to=' + (from + 23);
+  const response = await fetch(url, {
+    headers: {
+      'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36',
+      'accept': 'application/json, text/plain, */*',
+      'accept-language': 'es-PY,es;q=0.9',
+      'origin': 'https://www.unicentro.com.py',
+      'referer': 'https://www.unicentro.com.py/search/?query=' + encodeURIComponent(q),
+      'cache-control': 'no-cache',
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error('Unicentro HTTP ' + response.status);
+  const data = await response.json();
+  const items = Array.isArray(data) ? data : data?.products;
+  if (!Array.isArray(items)) throw new Error('Unicentro returned an invalid catalog response');
+  const mapped = items.map((item: any) => {
+    const variants = Array.isArray(item.items) ? item.items : [];
+    const offers = variants.flatMap((variant: any) => (variant.sellers || []).map((seller: any) => ({ variant, seller })));
+    const priced = offers.filter(({ seller }: any) => Number(seller.commertialOffer?.Price) > 0);
+    const selected = priced.find(({ seller }: any) => seller.sellerDefault) || priced[0];
+    const offer = selected?.seller?.commertialOffer || {};
+    const image = selected?.variant?.images?.[0]?.imageUrl || variants.find((variant: any) => variant.images?.[0]?.imageUrl)?.images?.[0]?.imageUrl || '';
+    const productUrl = item.link ? new URL(item.link, 'https://www.unicentro.com.py').href : '';
+    const price = Number(offer.Price || item.priceRange?.sellingPrice?.lowPrice || 0);
+    const old = Number(offer.ListPrice || item.priceRange?.listPrice?.lowPrice || 0);
+    return done('Unicentro', ent(String(item.productName || '')), price, old, String(image), productUrl);
+  }).filter(Boolean) as P[];
+  return mapped;
+}
+
+async function unicentro(q: string): Promise<P[]> {
+  const first = await unicentroPage(q, 0);
+  const products = [...first];
+  if (first.length < 24) return products;
+  // Máximo tres páginas simultáneas y ocho páginas totales.
+  for (let page = 1; page < 8; page += 3) {
+    const pages = Array.from({ length: Math.min(3, 8 - page) }, (_, index) => page + index);
+    const results = await Promise.allSettled(pages.map(number => unicentroPage(q, number * 24)));
+    let stop = false;
+    for (let index = 0; index < results.length; index++) {
+      const result = results[index];
+      if (result.status === 'rejected') {
+        if (pages[index] === 1) throw result.reason;
+        stop = true;
+        continue;
+      }
+      products.push(...result.value);
+      if (result.value.length < 24) stop = true;
+    }
+    if (stop) break;
+  }
+  return [...new Map(products.filter(product => product.url).map(product => [product.url, product])).values()];
+}
+
 async function wilmar(q: string): Promise<P[]> {
   const b = await html('https://wilmarcenter.com.py/?s=' + encodeURIComponent(q) + '&post_type=product');
   return b.split('<div class="etheme-product-grid-image">').slice(1).map(blk => {
@@ -327,7 +386,7 @@ async function porter(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro]];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => '₲ ' + n.toLocaleString('es-PY');
@@ -339,10 +398,10 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const key = q.replace(/\s+/g, ' ');
+  const cacheKey = 'v2:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
-    const res = await Promise.allSettled(SHOPS.map(([, f]) => f(key)));
+    const res = await Promise.allSettled(SHOPS.map(([, f]) => f(q)));
     return json(Object.fromEntries(res.map((r, i) => [SHOPS[i][0], r.status === 'fulfilled' ? { n: r.value.length, first: r.value[0] } : { error: String(r.reason?.message) }])));
   }
   // &format=html: tabla HTML simple para lectores que no aceptan JSON
@@ -350,19 +409,19 @@ Deno.serve(async req => {
   const forceRefresh = url.searchParams.get('refresh') === '1';
   if (!forceRefresh) {
     try {
-      const r = await fetch(`${SB}?key=eq.${encodeURIComponent(key)}&select=data,at`, { headers: H });
+      const r = await fetch(`${SB}?key=eq.${encodeURIComponent(cacheKey)}&select=data,at`, { headers: H });
       const row = (await r.json())?.[0];
       if (row && Date.now() - new Date(row.at).getTime() < TTL) return out(row.data, { 'x-cache': 'hit' });
     } catch { /* sin caché */ }
   }
-  const res = await Promise.allSettled(SHOPS.map(([, f]) => f(key)));
+  const res = await Promise.allSettled(SHOPS.map(([, f]) => f(q)));
   const errs: string[] = [];
   const all: P[] = [];
   res.forEach((r, i) => { if (r.status === 'fulfilled') all.push(...r.value); else errs.push(SHOPS[i][0] + ':' + r.reason?.message); });
   all.sort((a, b) => a.price - b.price);
   const counts = Object.fromEntries(SHOPS.map(([n]) => [n, all.filter(p => p.shop === n).length]));
   if (all.length) {
-    await fetch(SB, { method: 'POST', headers: { ...H, prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ key, data: all, at: new Date().toISOString() }) }).catch(() => {});
+    await fetch(SB, { method: 'POST', headers: { ...H, prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ key: cacheKey, data: all, at: new Date().toISOString() }) }).catch(() => {});
   }
   return out(all, { 'x-cache': 'miss', 'x-counts': JSON.stringify(counts), 'x-errors': errs.join(' | ').slice(0, 300) });
 });
