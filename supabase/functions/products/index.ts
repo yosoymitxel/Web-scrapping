@@ -131,39 +131,6 @@ async function bristol(q: string): Promise<P[]> {
 }
 
 
-function tupiProducts(fragment: string): P[] {
-  return fragment.split(/<div class="product_unit\b/).slice(1).map(block => {
-    const url = block.match(/href=["'](https?:\/\/www\.tupi\.com\.py\/producto\/[^"']+)["']/i)?.[1]?.trim() || '';
-    const title = block.match(/<a\b(?=[^>]*href=["'][^"']*\/producto\/)(?=[^>]*rel=["']tag["'])[^>]*>([\s\S]*?)<\/a>/i)?.[1] || '';
-    const imagePath = block.match(/data-echo=["']([^"']+)["']/i)?.[1] ||
-      block.match(/<img[^>]*class=["'][^"']*wp-post-image[^"']*["'][^>]*src=["']([^"']+)/i)?.[1] || '';
-    const image = imagePath ? new URL(imagePath, 'https://www.tupi.com.py').href : '';
-    const priceBlock = block.match(/<a\b[^>]*class=["'][^"']*add_to_cart_button_contado[^"']*["'][^>]*>([\s\S]*?)<\/a>/i)?.[1] || '';
-    const prices = [...ent(priceBlock).matchAll(/Gs\.?\s*([\d.]+)/gi)].map(match => gs(match[1]));
-    const price = prices.at(-1) || 0;
-    const old = prices.length > 1 ? prices[0] : 0;
-    return done('Tupi', ent(title).replace(/\s+ver detalles\s*$/i, ''), price, old, image, url);
-  }).filter(Boolean) as P[];
-}
-
-async function tupi(q: string): Promise<P[]> {
-  const origin = 'https://www.tupi.com.py';
-  const response = await fetch(origin + '/buscar_paginacion_p_group.php?query=' + encodeURIComponent(q), {
-    headers: {
-      'user-agent': BROWSER,
-      'accept-language': 'es-PY,es;q=0.9',
-      'accept': 'application/json, text/javascript, */*; q=0.01',
-      'x-requested-with': 'XMLHttpRequest',
-      'referer': origin + '/buscar?productos=' + encodeURIComponent(q),
-    },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new Error('Tupi ' + response.status);
-  const data = await response.json();
-  const products = tupiProducts(typeof data.response === 'string' ? data.response : '');
-  if (!products.length) throw new Error('Tupi pagination returned no product cards');
-  return [...new Map(products.map(product => [product.url, product])).values()];
-}
 
 async function tecnoga(q: string): Promise<P[]> {
   const b = await html('https://tecnoga.com.py/?s=' + encodeURIComponent(q) + '&post_type=product', 'curl/8.5.0');
@@ -268,7 +235,7 @@ async function porter(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Bristol', bristol]];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => '₲ ' + n.toLocaleString('es-PY');
