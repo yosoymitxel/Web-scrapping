@@ -165,12 +165,25 @@ const sb = async (path, opt = {}, tok) => {
 let sess = store.get('panel.sess', null);
 const token = async () => {
   if (!sess) return null;
+  // Compra comparte esta sesión (mismo origen): si ya la renovó, se usa la suya en vez de gastar el refresh viejo.
+  const saved = store.get('panel.sess', null);
+  if (saved?.refresh && saved.until > sess.until) sess = saved;
   if (Date.now() > sess.until) {
-    try { const d = await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: sess.refresh }) }); sess = { token: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in - 60) * 1e3, email: d.user.email, userId: d.user.id }; store.set('panel.sess', sess); }
-    catch { sess = null; store.set('panel.sess', null); return null; }
+    refreshing ||= (async () => {
+      try { const d = await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: sess.refresh }) }); sess = { token: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in - 60) * 1e3, email: d.user.email, userId: d.user.id }; store.set('panel.sess', sess); }
+      catch (e) {
+        // Solo se cierra la sesión si Supabase rechaza el refresh; sin red se conserva y se reintenta luego.
+        const latest = store.get('panel.sess', null);
+        if (latest?.refresh && latest.refresh !== sess?.refresh) sess = latest;
+        else if (e.status === 400 || e.status === 401) { sess = null; store.set('panel.sess', null); }
+      } finally { refreshing = null; }
+    })();
+    await refreshing;
+    if (!sess || Date.now() > sess.until) return null;
   }
   return sess.token;
 };
+let refreshing = null;
 const profile = { links: [], used: [], cards: [], hidden: [], steam: '', cur: 'PYG', ...store.get('panel.profile', {}) };
 const saveProfile = async () => {
   store.set('panel.profile', profile);
@@ -274,7 +287,17 @@ const alertHint = () => !sess ? '<button class="link" data-prof>Entrá</button> 
   : !pushReady ? '<button class="link" data-prof>Activá los avisos</button> en este dispositivo.'
   : '';
 const setSess = d => { sess = { token: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in - 60) * 1e3, email: d.user.email, userId: d.user.id }; store.set('panel.sess', sess); };
-const loginMsg = (t, ok = false) => { $('loginMsg').textContent = t; $('loginMsg').className = 'mut ' + (ok ? 'ok' : 'err'); };
+const loginMsg = (t, ok = false) => { $('loginMsg').textContent = t; $('loginMsg').className = 'msg ' + (ok ? 'ok' : 'err'); $('loginMsg').setAttribute('role', ok ? 'status' : 'alert'); };
+// Botón ojo en cada input[data-eye]
+const EYE = '<svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8M6.6 6.6A16.7 16.7 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+document.querySelectorAll('input[data-eye]').forEach(input => {
+  const wrap = document.createElement('span'); wrap.className = 'pw';
+  input.before(wrap); wrap.append(input);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'eye'; btn.innerHTML = EYE;
+  btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Mostrar contraseña');
+  btn.onclick = () => { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; btn.setAttribute('aria-pressed', String(show)); btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña'); input.focus({ preventScroll: true }); };
+  wrap.append(btn);
+});
 const validateEmail = value => {
   const email = String(value || '').trim();
   if (!email) return 'Escribí tu correo.';
@@ -338,24 +361,37 @@ $('login').onsubmit = async e => {
     }
   } finally { submitButtons.forEach(button => button.disabled = false); e.submitter.textContent = label; }
 };
-$('showPass').onchange = e => $('login').pass.type = e.target.checked ? 'text' : 'password';
 $('forgot').onclick = async () => {
   const email = $('login').email.value.trim().toLowerCase();
   const invalid = validateEmail(email);
   if (invalid) return loginMsg(invalid);
   try {
+    store.set('yx.authFrom', 'panel');
     await sb('/auth/v1/recover?redirect_to=' + encodeURIComponent(SITE), { method: 'POST', body: JSON.stringify({ email }) });
-    loginMsg('Te enviamos un enlace. Mirá también en spam.', true);
+    loginMsg('Te enviamos un enlace a ' + email + '. Abrilo para elegir la contraseña nueva (mirá también en spam).', true);
   } catch (err) { loginMsg(authErrorMessage(err, 'recovery')); }
 };
-$('setPass').onclick = async () => {
-  const p = $('newPass').value;
-  const invalid = validatePassword(p, 'register');
-  if (invalid) return toast(invalid);
+const passRules = () => {
+  const p = $('newPass').value, q = $('newPass2').value;
+  const ok = { len: p.length >= 8, letter: /[A-Za-zÀ-ÿ]/.test(p), digit: /\d/.test(p), same: !!p && p === q };
+  document.querySelectorAll('#passRules [data-rule]').forEach(li => li.classList.toggle('ok', ok[li.dataset.rule]));
+  return ok;
+};
+const passMsg = (t, type = 'err') => { $('passMsg').textContent = t; $('passMsg').className = 'msg ' + type; $('passMsg').hidden = !t; };
+['newPass', 'newPass2'].forEach(id => $(id).addEventListener('input', () => { passRules(); passMsg(''); }));
+$('passForm').onsubmit = async e => {
+  e.preventDefault();
+  const ok = passRules();
+  if (!ok.len || !ok.letter || !ok.digit) return passMsg('Te falta: ' + [!ok.len && '8 caracteres', !ok.letter && 'una letra', !ok.digit && 'un número'].filter(Boolean).join(', ') + '.');
+  if (!ok.same) return passMsg('Las dos contraseñas no coinciden.');
+  $('setPass').disabled = true; $('setPass').textContent = 'Guardando…';
   try {
-    await sb('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: p }) }, await token());
-    $('newPass').value = ''; toast('Contraseña cambiada');
-  } catch (err) { toast(authErrorMessage(err, 'recovery')); }
+    await sb('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: $('newPass').value }) }, await token());
+    $('newPass').value = $('newPass2').value = ''; passRules();
+    passMsg('Contraseña cambiada. Usala también en Compra.', 'ok'); toast('Contraseña cambiada', { type: 'ok' });
+  } catch (err) {
+    passMsg(/same_password|different/i.test(err.message) ? 'Es la misma que ya tenías. Elegí otra.' : authErrorMessage(err, 'recovery'));
+  } finally { $('setPass').disabled = false; $('setPass').textContent = 'Guardar contraseña'; }
 };
 $('logout').onclick = () => { sess = null; store.set('panel.sess', null); $('prof').close(); location.reload(); };
 drawAcct();
