@@ -77,3 +77,11 @@ test('búsqueda estricta exige todas las palabras del título', async () => {
   assert.equal(matchesTerms('VENTILADOR DE PIE MIDAS CONFORT 18"', t), true);
   assert.equal(matchesTerms('Ventilador Tokyo 16"', t), false);
 });
+
+test('relevancia ordena primero los nombres que más coinciden', async () => {
+  const { relevance } = await import('./product-filters.mjs');
+  const q = 'ventilador midas confort';
+  const names = ['Repuesto aspa para ventilador Midas', 'Ventilador de pie Midas Confort 18"', 'Ventilador Tokyo 16"'];
+  const sorted = [...names].sort((a, b) => relevance(b, q) - relevance(a, q));
+  assert.deepEqual(sorted, [names[1], names[0], names[2]]);
+});

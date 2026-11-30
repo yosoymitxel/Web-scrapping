@@ -1,6 +1,6 @@
 import { findWishlistMatch, isSameProductModel } from './supabase/functions/notify/product-matching.mjs?v=20261120-4';
 import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions/notify/wishlist-tracking.mjs?v=20261126-1';
-import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms } from './scripts/product-filters.mjs?v=20261129-1';
+import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
@@ -735,7 +735,7 @@ const drawPromos = () => {
 };
 urlState.tarjetas = () => buyArea === 'stores'
   ? { area: 'promos', local: lastQ, tipo: lastQ && typeF !== 'desc' ? typeF || 'todo' : '', banco: bankF, shopping: mallF }
-  : { q: prod.q || '', estricta: $('pStrict').checked, afinar: $('pRefine').value.trim(), tienda: prod.shop, orden: $('pSort').value !== 'pa' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true' };
+  : { q: prod.q || '', estricta: $('pStrict').checked, afinar: $('pRefine').value.trim(), tienda: prod.shop, orden: $('pSort').value !== 'rel' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true' };
 const search = async q => {
   q = q.trim(); if (!q) return;
   lastQ = q;
@@ -1086,7 +1086,7 @@ async function searchProducts(q, force = false) {
   return d;
 }
 const offOf = p => p.off || (p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0);
-const sorts = {pa:(a,b) => a.price - b.price, pd:(a,b) => b.price - a.price, off:(a,b) => offOf(b) - offOf(a), n:(a,b) => a.name.localeCompare(b.name)};
+const sorts = {rel:(a,b) => (b.rel - a.rel) || a.price - b.price, pa:(a,b) => a.price - b.price, pd:(a,b) => b.price - a.price, off:(a,b) => offOf(b) - offOf(a), n:(a,b) => a.name.localeCompare(b.name)};
 const drawProd = (preservePage = false) => {
   const {items} = prod;
   const shops = [...new Set(items.map(p => p.shop))].sort();
@@ -1108,7 +1108,8 @@ const drawProd = (preservePage = false) => {
     maxPrice: Number.isFinite(maxPrice) ? maxPrice : null,
     onlyOff: $('pOff').getAttribute('aria-pressed') === 'true',
   }).filter(p => matchesTerms(p.name, refineT) && (!$('pStrict').checked || matchesTerms(p.name, strictTerms(prod.q))))
-    .sort(sorts[$('pSort').value]);
+    .map(p => { p.rel = relevance(p.name, prod.q); return p; })
+    .sort(sorts[$('pSort').value] || sorts.rel);
   $('pResultCount').textContent = invalidRange ? 'Rango inválido' : filtered.length === items.length ? items.length + ' productos' : filtered.length + ' de ' + items.length;
   paged(
     $('pres'),
@@ -1417,9 +1418,9 @@ $('pq').onsubmit = async e => {
   $('pMinPrice').value = '';
   $('pRefine').value = '';
   $('pMaxPrice').value = '';
-  $('pSort').value = 'pa';
+  $('pSort').value = 'rel';
   $('pOff').setAttribute('aria-pressed', 'false');
-  if (pendingProdFilters) { const f = pendingProdFilters; prod.shop = f.tienda || ''; $('pSort').value = ['pa','pd','off','n'].includes(f.orden) ? f.orden : 'pa'; $('pMinPrice').value = f.min || ''; $('pMaxPrice').value = f.max || ''; $('pOff').setAttribute('aria-pressed', String(f.desc === '1')); $('pRefine').value = f.afinar || ''; }
+  if (pendingProdFilters) { const f = pendingProdFilters; prod.shop = f.tienda || ''; $('pSort').value = ['rel','pa','pd','off','n'].includes(f.orden) ? f.orden : 'rel'; $('pMinPrice').value = f.min || ''; $('pMaxPrice').value = f.max || ''; $('pOff').setAttribute('aria-pressed', String(f.desc === '1')); $('pRefine').value = f.afinar || ''; }
   $('pResultCount').textContent = '';
   syncURL();
   $('pTools').hidden = true;

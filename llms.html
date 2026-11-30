@@ -17,10 +17,10 @@
 <p>Para buscar a mano en otras tiendas: Mega Electrónicos <a href="https://megaelectronicos.com.py/producto/buscar/?search=QUÉ">https://megaelectronicos.com.py/producto/buscar/?search=QUÉ</a>, Porter <a href="https://porter.com.py/index.php?route=product/search&amp;search=QUÉ">https://porter.com.py/index.php?route=product/search&amp;search=QUÉ</a>, Visuar <a href="https://visuar.com.py/searchiqit?s=QUÉ">https://visuar.com.py/searchiqit?s=QUÉ</a>, Compulandia <a href="https://www.compulandia.com.py/py/store?q=QUÉ">https://www.compulandia.com.py/py/store?q=QUÉ</a>.</p>
 <h2>Enlaces compartibles del panel</h2>
 <ul>
-<li>Productos: <a href="https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras">https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras</a> (opcionales: <code>estricta=1</code>, <code>afinar</code>, <code>tienda</code>, <code>orden</code>=pa|pd|off|n, <code>cat</code>, <code>min</code>, <code>max</code>, <code>desc=1</code>)
+<li>Productos: <a href="https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras">https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras</a> (opcionales: <code>estricta=1</code>, <code>afinar</code>, <code>tienda</code>, <code>orden</code>=rel|pa|pd|off|n (rel, relevancia, es el valor por defecto), <code>cat</code>, <code>min</code>, <code>max</code>, <code>desc=1</code>)
 <ul>
 <li><code>estricta=1</code>: solo productos cuyo título tiene todas las palabras de <code>q</code>.</li>
-<li><code>afinar</code>: filtra por palabras del título. Palabras separadas por espacio: todas; <code>42/43</code>: cualquiera de esas; <code>-32</code>: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: <code>?q=tv&amp;afinar=40/42/43%20-32#compras</code>.</li>
+<li><code>afinar</code>: filtra por palabras del título. Palabras separadas por espacio: todas (<code>pie 18</code>); <code>samsung/lg</code> o <code>42/43</code>: cualquiera de esas; <code>-usado</code> o <code>-32</code>: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: <code>?q=tv&amp;afinar=40/42/43%20-32#compras</code>.</li>
 <li>Cada producto muestra la mejor promo con tarjeta de su tienda (de promos.json).</li>
 </ul></li>
 <li>Promos de un local: <a href="https://yosoymitxel.github.io/Web-scrapping/?area=promos&amp;local=LOCAL#compras">https://yosoymitxel.github.io/Web-scrapping/?area=promos&amp;local=LOCAL#compras</a> (opcionales: <code>tipo</code>=cuotas|todo, <code>banco</code>, <code>shopping</code>)</li>

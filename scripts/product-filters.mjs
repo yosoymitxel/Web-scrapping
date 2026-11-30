@@ -57,3 +57,23 @@ export const matchesTerms = (name, terms) => {
 };
 // Búsqueda estricta: el título tiene que contener todas las palabras de la búsqueda (las de 1 letra se ignoran).
 export const strictTerms = query => parseTerms(normalize(query).split(' ').filter(w => w.length > 1).join(' '));
+// Relevancia: cuánto del nombre coincide con la búsqueda. Palabra entera vale más que
+// prefijo; la frase completa y que el nombre empiece por la búsqueda suman; los nombres
+// largos (combos, accesorios "para ...") restan un poco.
+export const relevance = (name, query) => {
+  const words = normalize(query).split(' ').filter(w => w.length > 1);
+  if (!words.length) return 0;
+  const text = normalize(name), tokens = text.split(' ');
+  let score = 0;
+  for (const w of words) {
+    if (tokens.includes(w)) score += 3;
+    else if (tokens.some(t => t.startsWith(w))) score += 2;
+    else if (text.includes(w)) score += 1;
+  }
+  score /= words.length * 3;
+  const phrase = words.join(' ');
+  if (text.includes(phrase)) score += 0.5;
+  if (text.startsWith(words[0])) score += 0.1;
+  if (/\bpara\b/.test(text) && !words.includes('para')) score -= 0.15;
+  return score - Math.min(tokens.length, 30) / 300;
+};

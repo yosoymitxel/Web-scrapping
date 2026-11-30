@@ -26,9 +26,9 @@ Para buscar a mano en otras tiendas: Mega Electrónicos https://megaelectronicos
 
 ## Enlaces compartibles del panel
 
-- Productos: https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras (opcionales: `estricta=1`, `afinar`, `tienda`, `orden`=pa|pd|off|n, `cat`, `min`, `max`, `desc=1`)
+- Productos: https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras (opcionales: `estricta=1`, `afinar`, `tienda`, `orden`=rel|pa|pd|off|n (rel, relevancia, es el valor por defecto), `cat`, `min`, `max`, `desc=1`)
   - `estricta=1`: solo productos cuyo título tiene todas las palabras de `q`.
-  - `afinar`: filtra por palabras del título. Palabras separadas por espacio: todas; `42/43`: cualquiera de esas; `-32`: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: `?q=tv&afinar=40/42/43%20-32#compras`.
+  - `afinar`: filtra por palabras del título. Palabras separadas por espacio: todas (`pie 18`); `samsung/lg` o `42/43`: cualquiera de esas; `-usado` o `-32`: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: `?q=tv&afinar=40/42/43%20-32#compras`.
   - Cada producto muestra la mejor promo con tarjeta de su tienda (de promos.json).
 - Promos de un local: https://yosoymitxel.github.io/Web-scrapping/?area=promos&local=LOCAL#compras (opcionales: `tipo`=cuotas|todo, `banco`, `shopping`)
 - Cartelera: https://yosoymitxel.github.io/Web-scrapping/?cadena=Cinemark&genero=Terror#cine (opcional: `sede`)
