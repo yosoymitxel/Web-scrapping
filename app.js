@@ -2,6 +2,7 @@ import { findWishlistMatch, isSameProductModel } from './supabase/functions/noti
 import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions/notify/wishlist-tracking.mjs?v=20261126-1';
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
+import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -522,7 +523,7 @@ const card = g => {
     <div class="body">
       <span class="name">${esc(g.name)}</span>
       ${px}
-      <div class="go">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>
+      <div class="go game-store-links" aria-label="Tiendas para ${esc(g.name)}">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${gameStoreLinks(g).map(link => fav(link.url, link.domain, `${link.name}: ${g.name}`)).join('')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>
     </div></article>`;
 };
 const drawWl = () => {
@@ -812,7 +813,7 @@ if (curView === 'tarjetas' && (startParams.get('area') === 'promos' || startPara
 
 // Productos: abre el buscador de cada tienda (sin scraping)
 const GENERAL = [['Rebuscate','https://rebuscate.com/?q=']];
-const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query=']];
+const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query='],['González Giménez','https://www.gonzalezgimenez.com.py/buscador?q={q}&buscar=']];
 const normalizeProductName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const safeProductUrl = value => {
   try { const u = new URL(String(value || ''), location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
@@ -1073,16 +1074,16 @@ const prodCard = p => {
       (tracked ? 'Siguiendo' : 'Seguir precio') + '</button>' + calcLink(p.name, p.price, p.shop) + '</div></article>';
 };
 async function searchProducts(q, force = false) {
-  const k = q.toLowerCase(), cached = store.get('panel.prod.v4', {})[k];
+  const k = q.toLowerCase(), cached = store.get('panel.prod.v5', {})[k];
   if (!force && cached && Date.now() - cached.t < 6 * 36e5) return cached.data;
   const url = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=' + encodeURIComponent(q) + (force ? '&refresh=1' : '');
   const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error(r.status);
   const d = (await r.json()).filter(p => Number.isFinite(p.price) && p.price > 0);
-  const latestCache = store.get('panel.prod.v4', {});
+  const latestCache = store.get('panel.prod.v5', {});
   latestCache[k] = {t:Date.now(), data:d};
   const keep = Object.entries(latestCache).sort((x,y) => y[1].t - x[1].t).slice(0,12);
-  store.set('panel.prod.v4', Object.fromEntries(keep));
+  store.set('panel.prod.v5', Object.fromEntries(keep));
   return d;
 }
 const offOf = p => p.off || (p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0);
@@ -1408,6 +1409,37 @@ $('pMinR').oninput = () => onRange('min');
 $('pMaxR').oninput = () => onRange('max');
 $('pOff').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); drawProd(); };
 $('pChips').onclick = e => { const n = e.target.closest('[data-s]')?.dataset.s; if (n == null) return; prod.shop = n; drawProd(); reveal('#pres .pcard'); };
+
+// La X del input type=search debe limpiar también el estado que escribe ?q= en la URL.
+const clearProductQuery = () => {
+  const input = $('pq').q;
+  if (input.value.trim()) return;
+  if (!prod.q && !new URLSearchParams(location.search).has('q')) return;
+  prod = { items: [], shop: '', q: '' };
+  pendingProdFilters = null;
+  $('pStrict').checked = false;
+  $('pRefine').value = '';
+  $('pCategory').value = '';
+  $('pMinPrice').value = '';
+  $('pMaxPrice').value = '';
+  $('pSort').value = 'pa';
+  $('pOff').setAttribute('aria-pressed', 'false');
+  $('pResultCount').textContent = '';
+  $('pTools').hidden = true;
+  $('pChips').innerHTML = '';
+  $('pres').innerHTML = '';
+  $('pres').hidden = true;
+  $('plinks').innerHTML = '';
+  syncURL();
+};
+const productSearchInput = $('pq').q;
+productSearchInput.addEventListener('input', clearProductQuery);
+productSearchInput.addEventListener('search', clearProductQuery);
+productSearchInput.addEventListener('change', clearProductQuery);
+$('pq').addEventListener('input', e => { if (e.target === productSearchInput) clearProductQuery(); });
+$('pq').addEventListener('search', clearProductQuery);
+productSearchInput.oninput = clearProductQuery;
+productSearchInput.onsearch = clearProductQuery;
 $('pq').onsubmit = async e => {
   e.preventDefault();
   const raw = e.target.q.value.trim(); if (!raw) return;
