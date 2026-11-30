@@ -1058,6 +1058,25 @@ const cardDeal = p => {
 };
 // Enlace a Compra (calculadora) con el producto, precio y local ya cargados.
 const calcLink = (name, price, shop) => `<a class="chip icon-chip" href="${esc(window.yxApps?.url('compra', { producto: name, precio: price || '', lugar: shop || '' }, 'calculadora') || '#')}" target="_blank" rel="noopener" aria-label="Calcular ${esc(name)} en Compra" title="Calcular en Compra">${icon('calc')}</a>`;
+// Lo que ya compraste (Compra guarda pedidos e historial en este mismo origen): "Pagaste ₲X".
+let myBuysCache = null;
+const myBuys = () => {
+  if (myBuysCache) return myBuysCache;
+  const uid = sess?.userId;
+  const list = (uid && store.get('compra.shopping-list.v1.' + uid, null)) || store.get('compra.shopping-list.v1.guest', null) || profile.shoppingList || {};
+  const out = [];
+  (list.orders || []).forEach(o => (o.items || []).forEach(i => i.price > 0 && out.push({ name: i.name, price: i.price, shop: o.store, date: o.date })));
+  (list.priceHistory || []).forEach(e => e.product && e.unitPrice > 0 && out.push({ name: e.product, price: e.unitPrice, shop: e.supermarket, date: e.date }));
+  return (myBuysCache = out.filter(b => String(b.name).split(/\s+/).filter(w => w.length > 1).length >= 2)
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 1500));
+};
+const boughtRef = p => {
+  const b = myBuys().find(x => relevance(p.name, x.name) >= 0.85);
+  if (!b) return '';
+  const diff = p.price - b.price, cls = diff < 0 ? ' is-down' : diff > 0 ? ' is-up' : '';
+  const href = window.yxApps?.url('compra', { buscar: b.name }, 'pedidos') || '#';
+  return '<a class="pbought' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc('Tu compra: ' + b.name) + '">Pagaste <b>' + pygS(b.price) + '</b>' + esc((b.shop ? ' en ' + b.shop : '') + (b.date ? ' · ' + b.date : '')) + '</a>';
+};
 const prodCard = p => {
   const off = offOf(p);
   const tracked = isProductWished(p);
@@ -1068,7 +1087,7 @@ const prodCard = p => {
       '<span class="pname">' + esc(p.name) + '</span>' +
       priceBox({pyg:p.price, was:p.old > p.price ? p.old : null, off}) +
       '<span class="mut pshop">' + esc(p.shop) + icon('link') + '</span>' +
-    '</a>' + cardDeal(p) +
+    '</a>' + cardDeal(p) + boughtRef(p) +
     '<div class="pcard-act"><button class="chip wish-add" type="button" data-wish-add="' + esc(String(prod.items.indexOf(p))) + '"' +
       (tracked ? ' aria-pressed="true" disabled' : ' aria-pressed="false"') + '>' +
       (tracked ? 'Siguiendo' : 'Seguir precio') + '</button>' + calcLink(p.name, p.price, p.shop) + '</div></article>';
@@ -1090,6 +1109,7 @@ const offOf = p => p.off || (p.old > p.price ? Math.round((1 - p.price / p.old) 
 const sorts = {rel:(a,b) => (b.rel - a.rel) || a.price - b.price, pa:(a,b) => a.price - b.price, pd:(a,b) => b.price - a.price, off:(a,b) => offOf(b) - offOf(a), n:(a,b) => a.name.localeCompare(b.name)};
 const drawProd = (preservePage = false) => {
   const {items} = prod;
+  myBuysCache = null;
   const shops = [...new Set(items.map(p => p.shop))].sort();
   const selectedCategory = $('pCategory').value;
   const categories = [...new Set(items.map(p => categoryOfProduct(p.name)))].sort((a,b) => a.localeCompare(b, 'es'));

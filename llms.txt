@@ -38,6 +38,7 @@ Para buscar a mano en otras tiendas: Mega Electrónicos https://megaelectronicos
 El panel es una de cuatro apps enlazadas entre sí (botón de apps arriba a la derecha):
 
 - Compra (lista y calculadora con descuentos): https://yosoymitxel.github.io/calculadora-para-descuentos/?producto=NOMBRE&precio=PRECIO&cant=1&lugar=LOCAL#calculadora abre la calculadora con ese producto cargado.
+- Compra, pedidos: https://yosoymitxel.github.io/calculadora-para-descuentos/?buscar=TEXTO#pedidos lista tus compras (local, fecha, n.º de pedido, categoría, enlace, productos) filtrables por categoría. En los resultados de productos del panel aparece "Pagaste ₲X en LOCAL" cuando ya compraste algo parecido (verde si hoy está más barato, ámbar si más caro).
 - Promos (descuentos con tarjeta por banco): https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/?q=LOCAL ; `#p=ID` abre una promo.
 - Cines (cartelera, salas y horarios, HTML estático): https://yosoymitxel.github.io/cines.com.py/ ; películas en `/pelicula/SLUG/` y salas en `/cine/SLUG/`, con descuentos para ir al cine.
 

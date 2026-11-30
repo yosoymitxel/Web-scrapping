@@ -753,3 +753,10 @@ a.chip { gap: 6px; }
     min-height: 44px;
   }
 }
+.pbought { display: block; padding: 4px 8px; border-radius: var(--r-sm); background: var(--s2); color: var(--mut); font-size: 12px; line-height: 1.35; text-decoration: none; }
+.pbought b { color: var(--tx); font-weight: 700; }
+.pbought.is-down { background: var(--green-c); color: var(--green-onc); }
+.pbought.is-up { background: var(--amber-c); color: var(--amber-onc); }
+.pbought:hover { filter: brightness(1.08); }
+.strict-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mini-link { font-size: 13px; font-weight: 600; color: var(--ac); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
