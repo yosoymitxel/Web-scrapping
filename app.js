@@ -2,6 +2,7 @@ import { findWishlistMatch, isSameProductModel } from './supabase/functions/noti
 import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions/notify/wishlist-tracking.mjs?v=20261126-1';
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms } from './scripts/product-filters.mjs?v=20261129-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
+import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -522,7 +523,7 @@ const card = g => {
     <div class="body">
       <span class="name">${esc(g.name)}</span>
       ${px}
-      <div class="go">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>
+      <div class="go game-store-links" aria-label="Tiendas para ${esc(g.name)}">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${gameStoreLinks(g).map(link => fav(link.url, link.domain, `${link.name}: ${g.name}`)).join('')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>
     </div></article>`;
 };
 const drawWl = () => {
