@@ -1527,6 +1527,16 @@ const clearProductQuery = () => {
   $('plinks').innerHTML = '';
   syncURL();
 };
+// Escanear un código de barras: precios en tiendas (Rebuscate), seguir uno o buscarlo en el Panel.
+$('pScan').onclick = () => {
+  if (!window.yxScan) return toast('El escáner todavía está cargando', { type: 'err' });
+  const css = getComputedStyle(document.documentElement);
+  window.yxScan.open({
+    accent: css.getPropertyValue('--ac').trim(), accentText: css.getPropertyValue('--ac-tx').trim(),
+    offerAction: { label: 'Seguir', run: (p, o) => addProductToWishlist({ shop: o.shop, name: p.name, price: o.price, url: o.url, img: p.image }, p.name) },
+    mainAction: { label: 'Buscar en tiendas', labelEmpty: 'Buscar por número', run: p => { $('pq').q.value = p.name || p.code; $('pq').requestSubmit(); } },
+  });
+};
 const productSearchInput = $('pq').q;
 productSearchInput.addEventListener('input', clearProductQuery);
 productSearchInput.addEventListener('search', clearProductQuery);

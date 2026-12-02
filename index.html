@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261202-1">
+<link rel="stylesheet" href="style.css?v=20261202-2">
 <script>/* Enlaces del correo (contraseña, confirmación): una sola pantalla de cuenta para Panel y Compra. */
 if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.replace('cuenta.html' + location.hash);</script>
 </head>
@@ -142,7 +142,7 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
   </div>
   <section class="buy-panel" id="buy-products" data-buy-panel="products" aria-labelledby="buyTitle">
    <div class="hero card-hero prod-hero">
-    <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Producto, marca o modelo" autocomplete="off" aria-label="Buscar productos"></form>
+    <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Producto, marca o modelo" autocomplete="off" aria-label="Buscar productos"><button class="scan-btn" type="button" id="pScan" aria-label="Escanear código de barras" title="Escanear código de barras"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button></form>
     <div class="strict-row"><label class="strict" title="Solo resultados cuyo título tiene todas las palabras buscadas"><input type="checkbox" id="pStrict"><span>Búsqueda estricta</span></label><a class="mini-link" href="https://yosoymitxel.github.io/calculadora-para-descuentos/#pedidos" target="_blank" rel="noopener">Mis pedidos ↗</a></div>
     <div class="chips" id="pRecent" aria-label="Búsquedas recientes"></div>
     <div class="chips" id="pChips" aria-label="Filtrar por tienda"></div>
@@ -232,6 +232,7 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
 <div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
 <script src="apps.js?v=20261202-1" defer></script>
 <script src="vendor/cleave-zen.umd.js" defer></script>
-<script type="module" src="app.js?v=20261202-2"></script>
+<script src="scanner.js?v=20261202-1" defer></script>
+<script type="module" src="app.js?v=20261202-3"></script>
 </body>
 </html>
