@@ -1147,7 +1147,7 @@ const prodCard = p => {
       '<span class="pph">' + im(p.img, p.name, 'referrerpolicy="no-referrer"') + '</span>' +
       '<span class="pname">' + esc(p.name) + '</span>' +
       priceBox({pyg:p.price, was:p.old > p.price ? p.old : null, off}) +
-      '<span class="mut pshop">' + esc(p.shop) + icon('link') + '</span>' +
+      '<span class="mut pshop">' + esc(p.shop) + (p.via ? ' <small class="via">vía ' + esc(p.via) + '</small>' : '') + icon('link') + '</span>' +
     '</a>' + cardDeal(p) + boughtRef(p) +
     '<div class="pcard-act"><button class="chip wish-add" type="button" data-wish-add="' + esc(String(prod.items.indexOf(p))) + '"' +
       (tracked ? ' aria-pressed="true" disabled' : ' aria-pressed="false"') + '>' +

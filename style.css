@@ -789,3 +789,4 @@ a.chip { gap: 6px; }
 .scan-btn { display: grid; flex: none; width: 44px; height: 44px; margin-right: -8px; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--ac); cursor: pointer; transition: background .15s; }
 .scan-btn:hover { background: var(--ac-dim, var(--s2)); }
 .scan-btn .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.pshop .via { font-size: 11px; opacity: .8; }

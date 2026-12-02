@@ -6,7 +6,7 @@ const SB = Deno.env.get('SUPABASE_URL')! + '/rest/v1/products_cache';
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const H = { apikey: KEY, authorization: 'Bearer ' + KEY, 'content-type': 'application/json' };
 
-type P = { shop: string; name: string; price: number; old?: number; off?: number; img: string; url: string };
+type P = { shop: string; name: string; price: number; old?: number; off?: number; img: string; url: string; via?: string };
 
 const ent = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const gs = (s: string) => Math.round(+s.replace(/[^\d]/g, '')) || 0;
@@ -424,7 +424,90 @@ async function porter(q: string): Promise<P[]> {
   }).filter(Boolean) as P[];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez]];
+
+// PrestaShop (Visuar, Innovagame): el propio buscador devuelve JSON con ajax=1.
+async function prestashop(shop: string, url: string): Promise<P[]> {
+  const r = await fetch(url, { headers: { 'user-agent': BROWSER, 'accept': 'application/json', 'x-requested-with': 'XMLHttpRequest', 'accept-language': 'es-PY,es;q=0.9' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(shop + ' HTTP ' + r.status);
+  const d = await r.json();
+  if (!Array.isArray(d?.products)) throw new Error(shop + ' returned no product list');
+  // deno-lint-ignore no-explicit-any
+  return d.products.map((x: any) => done(shop, ent(String(x.name || '')), Math.round(Number(x.price_amount) || gs(String(x.price || ''))), Math.round(Number(x.regular_price_amount) || 0), String(x.cover?.bySize?.home_default?.url || x.cover?.large?.url || ''), String(x.url || x.link || ''))).filter(Boolean) as P[];
+}
+const visuar = (q: string) => prestashop('Visuar', 'https://visuar.com.py/module/iqitsearch/searchiqit?s=' + encodeURIComponent(q) + '&ajax=1');
+const innovagame = (q: string) => prestashop('Innovagame', 'https://www.innovagame.com.py/index.php?controller=search&s=' + encodeURIComponent(q) + '&ajax=1');
+
+// Avanza: la tienda carga su catálogo completo (USD) desde /api/shop-catalogo; se guarda 30 min en memoria
+// y se filtra acá. El precio de contado (precio_minorista) se pasa a ₲ con la cotización de la propia tienda.
+let avanzaCache: { at: number; items: { name: string; usd: number; stock: number }[]; rate: number } | null = null;
+async function avanza(q: string): Promise<P[]> {
+  if (!avanzaCache || Date.now() - avanzaCache.at > 30 * 60e3) {
+    const [cat, fx] = await Promise.all([
+      fetch('https://avanzagroupshop.com/api/shop-catalogo', { headers: { 'user-agent': BROWSER }, signal: AbortSignal.timeout(15000) }).then(r => r.json()),
+      fetch('https://avanzagroupshop.com/api/cotizaciones/listar', { headers: { 'user-agent': BROWSER }, signal: AbortSignal.timeout(8000) }).then(r => r.json()).catch(() => []),
+    ]);
+    // deno-lint-ignore no-explicit-any
+    const rate = Number((Array.isArray(fx) ? fx : []).find((c: any) => c.descripcion === 'USD')?.venta) || 0;
+    if (!rate) throw new Error('Avanza: sin cotización USD');
+    const byId = new Map<number, { name: string; usd: number; stock: number }>();
+    // deno-lint-ignore no-explicit-any
+    for (const x of (cat?.products || []) as any[]) {
+      const usd = Number(x.precio_minorista) || Number(x.precio_venta) || 0;
+      const stock = Number(x.stock) || 0;
+      if (!usd || x.moneda_txt !== 'USD') continue;
+      const prev = byId.get(x.id_mercaderia);
+      byId.set(x.id_mercaderia, { name: String(x.nombre || ''), usd, stock: (prev?.stock || 0) + stock });
+    }
+    avanzaCache = { at: Date.now(), items: [...byId.values()].filter(x => x.stock > 0 && x.name), rate };
+  }
+  const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = norm(q).split(/[^a-z0-9]+/).filter(w => w.length > 1);
+  if (!words.length) return [];
+  const { items, rate } = avanzaCache;
+  return items.filter(x => { const n = ' ' + norm(x.name).replace(/[^a-z0-9]+/g, ' ') + ' '; return words.every(w => n.includes(' ' + w)); }).slice(0, 60)
+    .map(x => done('Avanza', ent(x.name), Math.round(x.usd * rate / 100) * 100, 0, '', 'https://avanzagroupshop.com/?q=' + encodeURIComponent(x.name))).filter(Boolean) as P[];
+}
+
+// Rebuscate: comparador con tiendas que no leemos directo (Mercado Digital, Sara Comercial, Central Shop,
+// supermercados…). Su página de resultados trae los productos en el payload de Next.js. Solo se suman las
+// tiendas que no están ya en este buscador; el enlace va a la ficha de Rebuscate, que tiene el link a la tienda.
+const rscText = (page: string) => [...page.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map(m => { try { return JSON.parse(m[1]); } catch { return ''; } }).join('');
+function jsonArrayAfter(text: string, marker: string): unknown[] {
+  const i = text.indexOf(marker); if (i < 0) return [];
+  const st = text.indexOf('[', i); let d = 0, ins = false;
+  for (let k = st; k < text.length; k++) {
+    const c = text[k];
+    if (ins) { if (c === '\\') k++; else if (c === '"') ins = false; }
+    else if (c === '"') ins = true;
+    else if (c === '[') d++;
+    else if (c === ']') { d--; if (!d) { try { return JSON.parse(text.slice(st, k + 1)); } catch { return []; } } }
+  }
+  return [];
+}
+const shopKey = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+async function rebuscate(q: string): Promise<P[]> {
+  const page = await html('https://rebuscate.com/results?q=' + encodeURIComponent(q));
+  // deno-lint-ignore no-explicit-any
+  const products = jsonArrayAfter(rscText(page), '"initialProducts":') as any[];
+  if (!products.length) throw new Error('Rebuscate: sin productos en la página');
+  const own = new Set(SHOPS.map(([name]) => shopKey(name)));
+  const out: P[] = [];
+  for (const product of products) {
+    const url = 'https://rebuscate.com/product/' + encodeURIComponent(String(product.globalSku || ''));
+    for (const offer of (product.prices || [])) {
+      if (!offer.inStock || own.has(shopKey(String(offer.storeName || '')))) continue;
+      const price = Math.round(Number(offer.isOnOffer && offer.offerPrice ? offer.offerPrice : offer.latestPrice) || 0);
+      const old = offer.isOnOffer && offer.offerPrice ? Math.round(Number(offer.latestPrice) || 0) : 0;
+      const p = done(String(offer.storeName), ent(String(offer.productName || product.name || '')), price, old, String(offer.productImage || product.imageUrl || ''), url);
+      if (p) out.push({ ...p, via: 'Rebuscate' });
+    }
+  }
+  return [...new Map(out.map(p => [p.shop + '|' + p.name, p])).values()];
+}
+
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza]];
+// Rebuscate va aparte: suma tiendas extra y no se cuenta como una tienda propia.
+const ALL: [string, (q: string) => Promise<P[]>][] = [...SHOPS, ['Rebuscate', rebuscate]];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const fmt = (n: number) => '₲ ' + n.toLocaleString('es-PY');
@@ -436,11 +519,11 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v3:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v4:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
-    const res = await Promise.allSettled(SHOPS.map(([, f]) => f(q)));
-    return json(Object.fromEntries(res.map((r, i) => [SHOPS[i][0], r.status === 'fulfilled' ? { n: r.value.length, first: r.value[0] } : { error: String(r.reason?.message) }])));
+    const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
+    return json(Object.fromEntries(res.map((r, i) => [ALL[i][0], r.status === 'fulfilled' ? { n: r.value.length, first: r.value[0] } : { error: String(r.reason?.message) }])));
   }
   // &format=html: tabla HTML simple para lectores que no aceptan JSON
   const out = url.searchParams.get('format') === 'html' ? (d: P[], extra: Record<string, string> = {}) => new Response(table(q, d), { headers: { ...CORS, 'content-type': 'text/html; charset=utf-8', ...extra } }) : json;
@@ -452,12 +535,12 @@ Deno.serve(async req => {
       if (row && Date.now() - new Date(row.at).getTime() < TTL) return out(row.data, { 'x-cache': 'hit' });
     } catch { /* sin caché */ }
   }
-  const res = await Promise.allSettled(SHOPS.map(([, f]) => f(q)));
+  const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
   const errs: string[] = [];
   const all: P[] = [];
-  res.forEach((r, i) => { if (r.status === 'fulfilled') all.push(...r.value); else errs.push(SHOPS[i][0] + ':' + r.reason?.message); });
+  res.forEach((r, i) => { if (r.status === 'fulfilled') all.push(...r.value); else errs.push(ALL[i][0] + ':' + r.reason?.message); });
   all.sort((a, b) => a.price - b.price);
-  const counts = Object.fromEntries(SHOPS.map(([n]) => [n, all.filter(p => p.shop === n).length]));
+  const counts = Object.fromEntries([...SHOPS.map(([n]) => [n, all.filter(p => p.shop === n).length]), ['Rebuscate', all.filter(p => p.via === 'Rebuscate').length]]);
   if (all.length) {
     await fetch(SB, { method: 'POST', headers: { ...H, prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ key: cacheKey, data: all, at: new Date().toISOString() }) }).catch(() => {});
   }
