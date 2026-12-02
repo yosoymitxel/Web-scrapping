@@ -1,0 +1,45 @@
+# Chequeo diario de las tiendas del buscador: qué responden, cuáles bloquean (403/Cloudflare) y cuáles volvieron.
+# Guarda data/stores-health.json (el Panel lo usa para mostrar "Sin respuesta automática") y
+# abre o actualiza el issue "Tiendas sin respuesta" cuando una tienda que andaba deja de responder.
+# Antes de integrar una tienda nueva: dejarla unos días acá; si responde siempre, es estable.
+name: stores-health
+on:
+  schedule: [{ cron: '43 10 * * *' }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/stores-health.mjs', '.github/workflows/stores-health.yml']
+permissions:
+  contents: write
+  issues: write
+concurrency: update
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test scripts/stores-health.test.mjs
+      - id: health
+        run: node scripts/stores-health.mjs
+      - run: cat health-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar estado
+        run: |
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add data/stores-health.json && git commit -m "estado de tiendas" && (git pull --rebase -X theirs origin main && git push) || echo sin cambios
+      - name: Avisar (issue)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWLY_DOWN: ${{ steps.health.outputs.newly_down }}
+          DOWN: ${{ steps.health.outputs.down }}
+        run: |
+          title="Tiendas sin respuesta en el buscador"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ "${NEWLY_DOWN:-0}" -gt 0 ]; then
+            if [ -n "$number" ]; then gh issue comment "$number" --body-file health-report.md
+            else gh issue create --title "$title" --body-file health-report.md; fi
+          elif [ -n "$number" ] && [ "${DOWN:-0}" -eq 0 ]; then
+            gh issue close "$number" --comment "Todas las tiendas volvieron a responder."
+          fi

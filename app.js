@@ -872,13 +872,19 @@ if (curView === 'tarjetas' && (startParams.get('area') === 'promos' || startPara
 
 // Productos: abre el buscador de cada tienda (sin scraping)
 const GENERAL = [['Rebuscate','https://rebuscate.com/?q=']];
-const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query='],['Avanza Group Shop','https://avanzagroupshop.com/?q='],['González Giménez','https://www.gonzalezgimenez.com.py/buscador?q={q}&buscar=']];
+const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query='],['Avanza','https://avanzagroupshop.com/?q='],['González Giménez','https://www.gonzalezgimenez.com.py/buscador?q={q}&buscar=']];
 const normalizeProductName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const safeProductUrl = value => {
   try { const u = new URL(String(value || ''), location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
 };
 const sameProductModel = isSameProductModel;
 const storeKey = name => normalizeProductName(name);
+// Estado de las tiendas: chequeo diario (data/stores-health.json) y errores de cada búsqueda (cabecera x-errors).
+let storesHealth = {};
+// Bloquean siempre (Cloudflare): no se consultan solas, solo enlace.
+const NO_AUTO = ['Compulandia', 'Compras Paraguai'];
+const searchErrors = new Map();
+load('stores-health').then(d => { storesHealth = d?.stores || {}; if (prod.q) drawShopDirectory(prod.q, prod.items); });
 const drawShopDirectory = (query, items = []) => {
   const counts = new Map();
   for (const item of items) {
@@ -889,7 +895,10 @@ const drawShopDirectory = (query, items = []) => {
     .filter(([name]) => counts.has(storeKey(name)))
     .sort((a, b) => counts.get(storeKey(b[0])) - counts.get(storeKey(a[0])) || a[0].localeCompare(b[0], 'es'));
   const foundKeys = new Set(withResults.map(([name]) => storeKey(name)));
-  const withoutResults = [...GENERAL, ...SHOPS].filter(([name]) => !foundKeys.has(storeKey(name)));
+  // Sin respuesta: fallaron en esta búsqueda o el chequeo diario las marca bloqueadas/caídas.
+  const downKeys = new Set([...NO_AUTO, ...(searchErrors.get(query.toLowerCase()) || []), ...Object.entries(storesHealth).filter(([, s]) => s.status === 'blocked' || s.status === 'error').map(([name]) => name)].map(storeKey));
+  const unresponsive = [...GENERAL, ...SHOPS].filter(([name]) => !foundKeys.has(storeKey(name)) && downKeys.has(storeKey(name)));
+  const withoutResults = [...GENERAL, ...SHOPS].filter(([name]) => !foundKeys.has(storeKey(name)) && !downKeys.has(storeKey(name)));
   const renderLinks = (stores, showCount = false) => stores.map(([name, base]) => {
     const slug = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const url = base.includes('{slug}') ? base.replace('{slug}', encodeURIComponent(slug)).replace(/\{q\}/g, encodeURIComponent(query)) : base.includes('{q}') ? base.replace('{q}', encodeURIComponent(query)) : base + encodeURIComponent(query);
@@ -906,6 +915,7 @@ const drawShopDirectory = (query, items = []) => {
   $('plinks').innerHTML = '<div class="shop-directory" aria-label="Buscadores de tiendas">' +
     group('Con resultados', '', withResults, true) +
     group(hasResults ? 'Otras tiendas' : 'Buscar en cada tienda', hasResults ? 'Sin resultados automáticos' : '', withoutResults) +
+    group('Sin respuesta automática', 'Bloquean o fallaron: buscá a mano', unresponsive) +
     '</div>';
 };
 
@@ -1155,13 +1165,16 @@ const prodCard = p => {
 };
 async function searchProducts(q, force = false) {
   const k = q.toLowerCase(), cached = store.get('panel.prod.v5', {})[k];
-  if (!force && cached && Date.now() - cached.t < 6 * 36e5) return cached.data;
+  if (!force && cached && Date.now() - cached.t < 6 * 36e5) { searchErrors.set(k, cached.errors || []); return cached.data; }
   const url = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=' + encodeURIComponent(q) + (force ? '&refresh=1' : '');
   const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error(r.status);
   const d = (await r.json()).filter(p => Number.isFinite(p.price) && p.price > 0);
+  // "Tienda:mensaje | Tienda:mensaje" (solo en respuestas recién armadas; con caché del servidor no viene).
+  const errors = (r.headers.get('x-errors') || '').split(' | ').map(e => e.split(':')[0].trim()).filter(Boolean);
+  if (r.headers.get('x-cache') !== 'hit') searchErrors.set(k, errors);
   const latestCache = store.get('panel.prod.v5', {});
-  latestCache[k] = {t:Date.now(), data:d};
+  latestCache[k] = {t:Date.now(), data:d, errors:searchErrors.get(k) || []};
   const keep = Object.entries(latestCache).sort((x,y) => y[1].t - x[1].t).slice(0,12);
   store.set('panel.prod.v5', Object.fromEntries(keep));
   return d;
