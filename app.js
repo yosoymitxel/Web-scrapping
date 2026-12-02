@@ -41,6 +41,30 @@ const paged = (box, items, render, none, n = 12, preserve = false) => {
   b.onclick = () => { shown += n; draw(); };
   draw();
 };
+// Montos en ₲ con separador de miles mientras se escribe (input[data-money]); el cursor se conserva.
+const groupDigits = digits => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const moneyOf = value => Number(String(value ?? '').replace(/\D/g, '')) || 0;
+const formatMoneyInput = el => {
+  const raw = el.value, caret = el.selectionStart ?? raw.length;
+  const before = raw.slice(0, caret).replace(/\D/g, '').length;
+  const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const out = digits ? groupDigits(digits) : '';
+  if (out === raw) return;
+  el.value = out;
+  let pos = 0, seen = 0;
+  while (pos < out.length && seen < before) { if (/\d/.test(out[pos])) seen++; pos++; }
+  if (document.activeElement === el) el.setSelectionRange(pos, pos);
+};
+const setMoney = (el, n) => { el.value = n > 0 ? groupDigits(String(Math.round(n))) : ''; };
+document.addEventListener('input', e => { if (e.target.matches?.('input[data-money]')) formatMoneyInput(e.target); }, true);
+// Borrar sobre un punto de miles borra el dígito de al lado (si no, el punto vuelve y parece que no borra).
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!el.matches?.('input[data-money]') || el.selectionStart !== el.selectionEnd) return;
+  const at = el.selectionStart;
+  if (e.key === 'Backspace' && el.value[at - 1] === '.') el.setSelectionRange(at - 1, at - 1);
+  if (e.key === 'Delete' && el.value[at] === '.') el.setSelectionRange(at + 1, at + 1);
+}, true);
 const empty = msg => `<div class="empty">${msg}</div>`;
 const icon = id => `<svg class="ic"><use href="#i-${id}"/></svg>`;
 const ent = t => String(t ?? '').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -429,8 +453,9 @@ $('fxBtn').onclick = () => {
   $('fxBtn').setAttribute('aria-expanded', open);
   if (open) { $('usd').focus(); motion?.animate('#fxBox', { opacity: [0, 1], y: [-6, 0] }, { duration: .25 }); }
 };
-$('usd').oninput = e => $('pyg').value = e.target.value ? +(e.target.value * R).toFixed(DEC) : '';
-$('pyg').oninput = e => $('usd').value = e.target.value ? (e.target.value / R).toFixed(2) : '';
+$('usd').oninput = e => { const usd = Number(String(e.target.value).replace(',', '.')); if (!e.target.value || !Number.isFinite(usd)) { $('pyg').value = ''; return; } DEC ? ($('pyg').value = +(usd * R).toFixed(DEC)) : setMoney($('pyg'), usd * R); };
+$('pyg').toggleAttribute('data-money', !DEC);
+$('pyg').oninput = e => { const pyg = DEC ? Number(String(e.target.value).replace(',', '.')) : moneyOf(e.target.value); $('usd').value = pyg ? (pyg / R).toFixed(2) : ''; };
 
 // Hoja de perfil: Steam, moneda y bancos
 $('curSel').innerHTML = Object.entries(CURS).map(([k, [s]]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${k} (${s})</option>`).join('');
@@ -935,10 +960,12 @@ const wishHistoryMarkup = w => {
   }).join('');
   return '<div class="wish-history"><div class="wish-history-copy"><b>Historial</b><small>Mínimo: ' + wishPrice(min) + '</small></div><div class="wish-history-bars" role="img" aria-label="Historial de ' + wishPrice(values[0]) + ' a ' + wishPrice(values[values.length - 1]) + '">' + bars + '</div></div>';
 };
-const wishOffer = (offer, currentPrice) => {
+const wishOffer = (offer, currentPrice, offerKey) => {
   const href = safeProductUrl(offer.url);
   const saving = currentPrice > Number(offer.price) ? currentPrice - Number(offer.price) : 0;
-  return '<a class="wish-offer" href="' + esc(href || '#') + '" target="_blank" rel="noopener"><span><b>' + esc(offer.shop) + '</b><small>' + esc(offer.name) + (saving ? ' · ahorrás ' + wishPrice(saving) : '') + '</small></span><strong>' + wishPrice(offer.price) + '</strong></a>';
+  const tracked = isProductWished(offer);
+  return '<div class="wish-offer"><a href="' + esc(href || '#') + '" target="_blank" rel="noopener" title="Abrir en ' + esc(offer.shop) + '"><span><b>' + esc(offer.shop) + '</b><small>' + esc(offer.name) + (saving ? ' · ahorrás ' + wishPrice(saving) : '') + '</small></span><strong>' + wishPrice(offer.price) + '</strong></a>' +
+    '<button class="chip wish-offer-follow" type="button" data-wish-offer="' + esc(offerKey) + '"' + (tracked ? ' aria-pressed="true" disabled' : '') + ' aria-label="' + esc((tracked ? 'Ya seguís ' : 'Seguir precio de ') + offer.name + ' en ' + offer.shop) + '">' + (tracked ? 'Siguiendo' : 'Seguir') + '</button></div>';
 };
 const wishCard = w => {
   const latest = w.latest || {}, current = latest.matched || w;
@@ -958,9 +985,9 @@ const wishCard = w => {
     : currentPrice <= targetPrice ? 'Objetivo alcanzado'
     : 'Faltan ' + wishPrice(currentPrice - targetPrice);
   const offers = Array.isArray(latest.offers) ? latest.offers : (Array.isArray(latest.sameProduct) ? latest.sameProduct : []);
-  const offersMarkup = offers.length ? '<div class="wish-offers"><b>En otras tiendas</b>' + offers.slice(0,4).map(offer => wishOffer(offer,currentPrice)).join('') + '</div>' : '';
+  const offersMarkup = offers.length ? '<div class="wish-offers"><b>En otras tiendas</b>' + offers.slice(0,4).map((offer, i) => wishOffer(offer, currentPrice, w.id + '|' + i)).join('') + '</div>' : '';
   const updated = latest.checkedAt ? 'Revisado ' + wishDate(latest.checkedAt) : '';
-  const targetValue = targetPrice > 0 ? String(Math.round(targetPrice)) : '';
+  const targetValue = targetPrice > 0 ? groupDigits(String(Math.round(targetPrice))) : '';
   const busy = wishlistBusyIds.has(String(w.id));
   return '<article class="wish-card" data-wish-card="' + esc(w.id) + '">' +
     '<div class="wish-card-head">' +
@@ -972,7 +999,7 @@ const wishCard = w => {
     '<div class="wish-pricing"><div><strong class="wish-current-price">' + wishPrice(currentPrice) + '</strong>' + (savedPrice && savedPrice !== currentPrice ? '<small>Antes: ' + wishPrice(savedPrice) + '</small>' : '') + '</div>' + deltaText + '</div>' +
     '<div class="wish-target"><div class="wish-target-top"><b>Avisame si baja de</b>' + (targetNote ? '<small>' + esc(targetNote) + '</small>' : '') + '</div>' +
       '<form class="wish-target-form" data-wish-target="' + esc(w.id) + '">' +
-      '<input name="targetPrice" type="number" min="1" step="1000" inputmode="numeric" placeholder="Ej. 350000" aria-label="Precio objetivo en guaraníes para ' + esc(w.name) + '" value="' + targetValue + '">' +
+      '<input name="targetPrice" type="text" inputmode="numeric" data-money autocomplete="off" placeholder="Ej. 350.000" aria-label="Precio objetivo en guaraníes para ' + esc(w.name) + '" value="' + targetValue + '">' +
       '<button class="chip" type="submit">Guardar</button>' + (targetPrice ? '<button class="chip" type="button" data-wish-target-clear="' + esc(w.id) + '">Quitar</button>' : '') +
       '</form></div>' +
     wishHistoryMarkup(w) + offersMarkup +
@@ -1047,9 +1074,9 @@ const drawWishlist = status => {
   else $('wishStatus').textContent = items.length ? 'Se revisa solo cada 3 h.' : '';
   $('wishAlertHint').innerHTML = items.length ? alertHint() : '';
 };
-const addProductToWishlist = async p => {
+const addProductToWishlist = async (p, fromQuery) => {
   if (!p || isProductWished(p)) return;
-  const query = $('pq').q.value.trim();
+  const query = fromQuery ?? $('pq').q.value.trim();
   const now = new Date().toISOString();
   const item = {
     id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2),
@@ -1305,13 +1332,26 @@ $('pres').addEventListener('click', async e => {
   const p = prod.items[Number(button.dataset.wishAdd)];
   await addProductToWishlist(p);
 });
+// "Seguir" en una alternativa: la suma a la lista sin salir de la página.
+$('productWishlist').addEventListener('click', async e => {
+  const button = e.target.closest('[data-wish-offer]');
+  if (!button) return;
+  const [id, index] = button.dataset.wishOffer.split('|');
+  const w = profile.productWishlist.find(x => String(x.id) === id);
+  const latest = w?.latest || {};
+  const offers = Array.isArray(latest.offers) ? latest.offers : (Array.isArray(latest.sameProduct) ? latest.sameProduct : []);
+  const offer = offers[Number(index)];
+  if (!offer) return;
+  button.disabled = true; button.textContent = 'Agregando…';
+  await addProductToWishlist({ shop: offer.shop, name: offer.name, price: Number(offer.price) || 0, old: offer.old, off: offer.off, url: offer.url, img: offer.img || '' }, w.query || w.name);
+});
 $('productWishlist').addEventListener('submit', async e => {
   const form = e.target.closest('[data-wish-target]');
   if (!form) return;
   e.preventDefault();
   const item = profile.productWishlist.find(w => String(w.id) === String(form.dataset.wishTarget));
   const input = form.querySelector('input[name="targetPrice"]');
-  const value = Number(input?.value);
+  const value = moneyOf(input?.value);
   if (!item || !input || !Number.isFinite(value) || value <= 0) {
     toast('Ingresá un precio mayor que cero');
     input?.focus();
@@ -1478,24 +1518,20 @@ const clearProductQuery = () => {
   $('pCategory').value = '';
   $('pMinPrice').value = '';
   $('pMaxPrice').value = '';
-  $('pSort').value = 'pa';
+  $('pSort').value = 'rel';
   $('pOff').setAttribute('aria-pressed', 'false');
   $('pResultCount').textContent = '';
   $('pTools').hidden = true;
   $('pChips').innerHTML = '';
   $('pres').innerHTML = '';
   $('pres').hidden = true;
+  if ($('pres').nextElementSibling?.classList.contains('more')) $('pres').nextElementSibling.hidden = true;
   $('plinks').innerHTML = '';
   syncURL();
 };
 const productSearchInput = $('pq').q;
 productSearchInput.addEventListener('input', clearProductQuery);
 productSearchInput.addEventListener('search', clearProductQuery);
-productSearchInput.addEventListener('change', clearProductQuery);
-$('pq').addEventListener('input', e => { if (e.target === productSearchInput) clearProductQuery(); });
-$('pq').addEventListener('search', clearProductQuery);
-productSearchInput.oninput = clearProductQuery;
-productSearchInput.onsearch = clearProductQuery;
 $('pq').onsubmit = async e => {
   e.preventDefault();
   const raw = e.target.q.value.trim(); if (!raw) return;

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261130-2">
+<link rel="stylesheet" href="style.css?v=20261202-1">
 <script>/* Enlaces del correo (contraseña, confirmación): una sola pantalla de cuenta para Panel y Compra. */
 if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.replace('cuenta.html' + location.hash);</script>
 </head>
@@ -68,7 +68,7 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
  <div class="conv" id="fxBox" hidden>
   <label><span>US$</span><input id="usd" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
   <svg class="ic"><use href="#i-swap"/></svg>
-  <label><span id="curSym">₲</span><input id="pyg" type="number" inputmode="numeric" min="0" step="any" placeholder="0"></label>
+  <label><span id="curSym">₲</span><input id="pyg" type="text" inputmode="numeric" autocomplete="off" data-money placeholder="0"></label>
  </div>
 </header>
 
@@ -231,6 +231,6 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
 
 <div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
 <script src="apps.js?v=20261129-1" defer></script>
-<script type="module" src="app.js?v=20261130-4"></script>
+<script type="module" src="app.js?v=20261202-1"></script>
 </body>
 </html>
