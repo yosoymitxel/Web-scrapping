@@ -1,0 +1,100 @@
+{
+ "checkedAt": "2026-12-02T21:30:18.724Z",
+ "stores": {
+  "Contimarket": {
+   "status": "ok",
+   "detail": "25 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Tienda Naranja": {
+   "status": "ok",
+   "detail": "36 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Tecnoga": {
+   "status": "ok",
+   "detail": "12 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "PC House": {
+   "status": "ok",
+   "detail": "100 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Nissei": {
+   "status": "ok",
+   "detail": "20 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Cellshop": {
+   "status": "ok",
+   "detail": "40 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Wilmar": {
+   "status": "ok",
+   "detail": "13 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Mega": {
+   "status": "blocked",
+   "detail": "403",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Hogar Feliz": {
+   "status": "ok",
+   "detail": "20 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Porter": {
+   "status": "blocked",
+   "detail": "403",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Tupi": {
+   "status": "blocked",
+   "detail": "Tupi 403",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Bristol": {
+   "status": "ok",
+   "detail": "12 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Shopping China": {
+   "status": "ok",
+   "detail": "192 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Unicentro": {
+   "status": "ok",
+   "detail": "192 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "González Giménez": {
+   "status": "ok",
+   "detail": "15 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Visuar": {
+   "status": "ok",
+   "detail": "24 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Innovagame": {
+   "status": "ok",
+   "detail": "24 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Avanza": {
+   "status": "ok",
+   "detail": "60 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Rebuscate": {
+   "status": "ok",
+   "detail": "25 productos",
+   "since": "2026-12-02T21:30:18.724Z"
+  }
+ }
+}
