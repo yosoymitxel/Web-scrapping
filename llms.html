@@ -18,7 +18,7 @@
 <h2>Enlaces compartibles del panel</h2>
 <ul>
 <li>Producto por código de barras (JSON, precios en tiendas vía Rebuscate o nombre vía Open Food Facts): <a href="https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/barcode?code=7891000016565">/functions/v1/barcode?code=CÓDIGO</a></li>
-<li>Productos: <a href="https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras">https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras</a> (opcionales: <code>estricta=1</code>, <code>afinar</code>, <code>tienda</code>, <code>orden</code>=rel|pa|pd|off|n (rel, relevancia, es el valor por defecto), <code>cat</code>, <code>min</code>, <code>max</code>, <code>desc=1</code>)
+<li>Productos: <a href="https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras">https://yosoymitxel.github.io/Web-scrapping/?q=PRODUCTO#compras</a> (opcionales: <code>estricta=1</code>, <code>afinar</code>, <code>tienda</code>, <code>orden</code>=rel|pa|pd|off|n (rel, relevancia, es el valor por defecto), <code>cat</code>, <code>min</code>, <code>max</code>, <code>desc=1</code>, <code>ver</code>=cantidad de resultados visibles)
 <ul>
 <li><code>estricta=1</code>: solo productos cuyo título tiene todas las palabras de <code>q</code>.</li>
 <li><code>afinar</code>: filtra por palabras del título. Palabras separadas por espacio: todas (<code>pie 18</code>); <code>samsung/lg</code> o <code>42/43</code>: cualquiera de esas; <code>-usado</code> o <code>-32</code>: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: <code>?q=tv&amp;afinar=40/42/43%20-32#compras</code>.</li>

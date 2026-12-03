@@ -41,6 +41,16 @@ export const matchesFollowedStore = (promotion, storeName) => {
   return false;
 };
 
+// Seguir una palabra clave ("streaming", "farmacia"): todas sus palabras, enteras, en el título,
+// la categoría o la descripción de la promo. Vale para descuentos y para cuotas.
+export const matchesFollowedKeyword = (promotion, keyword) => {
+  const words = normalize(keyword).split(' ').filter(word => word.length > 1);
+  if (!words.length) return false;
+  const text = ' ' + normalize([promotion?.title, promotion?.category, promotion?.desc, promotion?.description, promotion?.group].filter(Boolean).join(' ')) + ' ';
+  return words.every(word => text.includes(' ' + word + ' '));
+};
+const hasBenefit = promotion => isDirectDiscount(promotion) || Number(promotion?.installments) > 0;
+
 export const storePromotionFingerprint = promotion => {
   const identity = promotion?.id
     ? String(promotion.id)
@@ -52,6 +62,7 @@ const snapshot = promotion => ({
   fingerprint: storePromotionFingerprint(promotion),
   title: String(promotion?.title || ''),
   discountPercent: Number(promotion?.discount_percent) || 0,
+  installments: Number(promotion?.installments) || 0,
   bankShort: String(promotion?.bankShort || ''),
   cards: Array.isArray(promotion?.cards) ? promotion.cards.map(String).slice(0, 8) : [],
   when: String(promotion?.when || ''),
@@ -65,7 +76,9 @@ export const updateFollowedStore = (follow, promotions, now = new Date()) => {
   const expired = !!follow?.expiresAt && Date.parse(follow.expiresAt) <= nowMs;
   const matches = expired || !Array.isArray(promotions)
     ? []
-    : promotions.filter(promotion => isDirectDiscount(promotion) && matchesFollowedStore(promotion, follow?.name));
+    : promotions.filter(promotion => follow?.kind === 'keyword'
+      ? hasBenefit(promotion) && matchesFollowedKeyword(promotion, follow?.name)
+      : isDirectDiscount(promotion) && matchesFollowedStore(promotion, follow?.name));
   const notified = new Set(Array.isArray(follow?.notified) ? follow.notified.map(String) : []);
   const newPromotions = matches.filter(promotion => !notified.has(storePromotionFingerprint(promotion)));
   matches.forEach(promotion => notified.add(storePromotionFingerprint(promotion)));

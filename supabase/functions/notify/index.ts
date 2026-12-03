@@ -271,10 +271,11 @@ Deno.serve(async req => {
       const body = storeAlerts.slice(0, 3).map(item => {
         const promotion = item.promos[0];
         const cards = Array.isArray(promotion.cards) && promotion.cards.length ? ' · ' + promotion.cards.slice(0, 3).join(', ') : '';
-        return item.name + ': -' + promotion.discountPercent + '% con ' + (promotion.bankShort || 'tarjeta') + cards;
+        const benefit = promotion.discountPercent ? '-' + promotion.discountPercent + '%' : promotion.installments ? promotion.installments + ' cuotas' : 'promo';
+        return item.name + ': ' + benefit + ' con ' + (promotion.bankShort || 'tarjeta') + cards;
       }).join(' | ') + (storeAlerts.length > 3 ? ' y otros locales' : '');
       const payload = {
-        title: 'Descuento en local seguido (' + total + ')',
+        title: 'Promos en lo que seguís (' + total + ')',
         body,
         url: PANEL + '#tarjetas',
         tag: 'store-follow-discounts',

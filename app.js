@@ -3,6 +3,7 @@ import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
+import { updateFollowedStore } from './supabase/functions/notify/store-follow.mjs?v=20261203-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -38,7 +39,7 @@ const paged = (box, items, render, none, n = 12, preserve = false) => {
     b.hidden = shown >= items.length;
     b.textContent = `Ver más (${items.length - shown})`;
   };
-  b.onclick = () => { shown += n; draw(); };
+  b.onclick = () => { shown += n; draw(); if (box.id === 'pres') syncURL(); };
   draw();
 };
 // Montos en ₲ con separador de miles mientras se escribe (input[data-money]), con cleave-zen
@@ -704,12 +705,15 @@ let lastQ = '', hits = [], bankF = '', typeF = 'desc', mallF = '', lastStoreName
 profile.followedStores = Array.isArray(profile.followedStores) ? profile.followedStores : [];
 const normalizeStore = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const followedStoreFor = name => profile.followedStores.find(item => normalizeStore(item.name) === normalizeStore(name));
+// Lo que se sigue desde la búsqueda: el local exacto si coincide; si no, la palabra buscada (aviso por palabra clave).
+const followTarget = () => lastStoreName ? { name: lastStoreName, kind: 'store' } : lastQ ? { name: lastQ, kind: 'keyword' } : null;
 const drawStoreFollowButton = () => {
-  const name = lastStoreName;
+  const target = followTarget(), name = target?.name || '';
   const followed = name && followedStoreFor(name);
   $('storeFollowControls').hidden = !name;
   $('storeFollowDuration').closest('.fsel').hidden = !!followed;
   $('storeFollowAdd').textContent = followed ? 'Dejar de seguir' : 'Seguir «' + name + '»';
+  $('storeFollowAdd').title = target?.kind === 'keyword' ? 'Te avisamos cuando salga una promo con esa palabra' : 'Te avisamos cuando este local tenga descuento';
   $('storeShare').hidden = !lastQ;
   $('storeFollowAdd').classList.toggle('ghost', !!followed);
   $('storeFollowAdd').setAttribute('aria-pressed', String(!!followed));
@@ -717,7 +721,7 @@ const drawStoreFollowButton = () => {
 const drawFollowedStores = () => {
   const list = profile.followedStores;
   $('storeFollowSection').hidden = !list.length;
-  $('storeFollowIntro').innerHTML = 'Avisa cuando hay descuento directo. ' + alertHint();
+  $('storeFollowIntro').innerHTML = 'Avisa cuando un local tiene descuento o sale una promo con tu palabra clave. ' + alertHint();
   $('storeFollowCount').textContent = String(list.length);
   $('storeFollowList').innerHTML = list.map(item => {
     const expired = !!item.expiresAt && Date.parse(item.expiresAt) <= Date.now();
@@ -728,21 +732,22 @@ const drawFollowedStores = () => {
     const status = expired
       ? 'Vencido'
       : deals.length
-        ? deals.length + (deals.length === 1 ? ' descuento vigente' : ' descuentos vigentes')
+        ? deals.length + (deals.length === 1 ? ' promo vigente' : ' promos vigentes')
         : item.lastCheckedAt
           ? 'Sin descuentos · ' + new Date(item.lastCheckedAt).toLocaleString('es-PY', { dateStyle:'short', timeStyle:'short' })
           : 'Sin revisar aún';
     const dealRows = deals.map(deal => {
       const detail = [deal.bankShort, ...(Array.isArray(deal.cards) ? deal.cards : []), deal.when || (Array.isArray(deal.days) ? deal.days.join(', ') : '')].filter(Boolean).join(' · ');
-      return '<div class="store-follow-deal"><div><b>' + esc(deal.title || item.name) + '</b><small>' + esc(detail || 'Descuento directo con tarjeta') + '</small></div><strong>-' + esc(deal.discountPercent) + '%</strong>' + (deal.href ? A(deal.href, 'Bases') : '') + '</div>';
+      return '<div class="store-follow-deal"><div><b>' + esc(deal.title || item.name) + '</b><small>' + esc(detail || 'Descuento directo con tarjeta') + '</small></div><strong>' + esc(deal.discountPercent ? '-' + deal.discountPercent + '%' : deal.installments ? deal.installments + ' cuotas' : 'Promo') + '</strong>' + (deal.href ? A(deal.href, 'Bases') : '') + '</div>';
     }).join('');
-    return '<article class="store-follow-card"><div class="store-follow-top"><div><b>' + esc(item.name) + '</b><small>' + esc(status) + ' · ' + esc(until) + '</small></div><button class="chip" type="button" data-store-unfollow="' + esc(item.id) + '">Quitar</button></div>' + (dealRows ? '<div class="store-follow-deals">' + dealRows + '</div>' : '') + '</article>';
+    return '<article class="store-follow-card"><div class="store-follow-top"><div><b>' + esc(item.name) + (item.kind === 'keyword' ? ' <span class="follow-kind">palabra clave</span>' : '') + '</b><small>' + esc(status) + ' · ' + esc(until) + '</small></div><button class="chip" type="button" data-store-unfollow="' + esc(item.id) + '">Quitar</button></div>' + (dealRows ? '<div class="store-follow-deals">' + dealRows + '</div>' : '') + '</article>';
   }).join('');
   drawStoreFollowButton();
 };
 $('storeFollowAdd').onclick = async () => {
-  const name = lastStoreName;
-  if (!name) return;
+  const target = followTarget();
+  if (!target) return;
+  const name = target.name;
   const followed = followedStoreFor(name);
   if (followed) {
     profile.followedStores = profile.followedStores.filter(item => item !== followed);
@@ -758,10 +763,13 @@ $('storeFollowAdd').onclick = async () => {
     name,
     addedAt: now.toISOString(),
     expiresAt: days ? new Date(now.getTime() + days * 864e5).toISOString() : null,
+    kind: target.kind,
     latestDeals: [],
     lastCheckedAt: null,
     notified: [],
   });
+  // Lo vigente se ve ya; el aviso llega solo con promos nuevas (las de hoy quedan marcadas como vistas).
+  if (Array.isArray(promos)) profile.followedStores[0] = updateFollowedStore(profile.followedStores[0], promos).follow;
   const synced = await saveProfile();
   drawFollowedStores();
   toast(synced ? 'Siguiendo «' + name + '»' : sess ? 'No se pudo sincronizar; quedó en este navegador' : 'Siguiendo «' + name + '» en este navegador');
@@ -795,7 +803,7 @@ const drawPromos = () => {
 };
 urlState.tarjetas = () => buyArea === 'stores'
   ? { area: 'promos', local: lastQ, tipo: lastQ && typeF !== 'desc' ? typeF || 'todo' : '', banco: bankF, shopping: mallF }
-  : { q: prod.q || '', estricta: $('pStrict').checked, afinar: $('pRefine').value.trim(), tienda: prod.shop, orden: $('pSort').value !== 'rel' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true' };
+  : { q: prod.q || '', estricta: $('pStrict').checked, afinar: $('pRefine').value.trim(), tienda: prod.shop, orden: $('pSort').value !== 'rel' ? $('pSort').value : '', cat: $('pCategory').value, min: $('pMinPrice').value, max: $('pMaxPrice').value, desc: $('pOff').getAttribute('aria-pressed') === 'true', ver: Number($('pres').dataset.shown) > 12 && prod.items.length ? $('pres').dataset.shown : '' };
 const search = async q => {
   q = q.trim(); if (!q) return;
   lastQ = q;
@@ -1581,8 +1589,11 @@ $('pq').onsubmit = async e => {
   rememberProd(raw);
   setRangeBounds(prod.items);
   if (pendingProdFilters?.cat) { drawProd(); $('pCategory').value = pendingProdFilters.cat; }
+  // ?ver=N: abre con los mismos resultados visibles que tenía quien compartió.
+  const shownFromLink = Number(pendingProdFilters?.ver) || 0;
   pendingProdFilters = null;
-  drawProd(); reveal('#pres .pcard');
+  if (shownFromLink > 12) $('pres').dataset.shown = String(Math.min(shownFromLink, 240));
+  drawProd(shownFromLink > 12); reveal('#pres .pcard');
 };
 $('pres').addEventListener('click', e => {
   if (e.target.closest('[data-retry="prod"]')) return $('pq').requestSubmit();

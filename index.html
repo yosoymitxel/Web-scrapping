@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261202-3">
+<link rel="stylesheet" href="style.css?v=20261203-1">
 <script>/* Enlaces del correo (contraseña, confirmación): una sola pantalla de cuenta para Panel y Compra. */
 if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.replace('cuenta.html' + location.hash);</script>
 </head>
@@ -143,7 +143,7 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
   <section class="buy-panel" id="buy-products" data-buy-panel="products" aria-labelledby="buyTitle">
    <div class="hero card-hero prod-hero">
     <form id="pq" class="search big" role="search"><svg class="ic"><use href="#i-search"/></svg><input name="q" type="search" enterkeyhint="search" placeholder="Producto, marca o modelo" autocomplete="off" aria-label="Buscar productos"><button class="scan-btn" type="button" id="pScan" aria-label="Escanear código de barras" title="Escanear código de barras"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button></form>
-    <div class="strict-row"><label class="strict" title="Solo resultados cuyo título tiene todas las palabras buscadas"><input type="checkbox" id="pStrict"><span>Búsqueda estricta</span></label><a class="mini-link" href="https://yosoymitxel.github.io/calculadora-para-descuentos/#pedidos" target="_blank" rel="noopener">Mis pedidos ↗</a></div>
+    <div class="strict-row"><label class="strict" title="Solo resultados cuyo título tiene todas las palabras buscadas"><input type="checkbox" id="pStrict"><span>Búsqueda estricta</span></label><span class="strict-links"><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button><a class="mini-link" href="https://yosoymitxel.github.io/calculadora-para-descuentos/#pedidos" target="_blank" rel="noopener">Mis pedidos ↗</a></span></div>
     <div class="chips" id="pRecent" aria-label="Búsquedas recientes"></div>
     <div class="chips" id="pChips" aria-label="Filtrar por tienda"></div>
     <div class="product-filters" id="pTools" hidden>
@@ -158,7 +158,7 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
       <div class="range-track"><i class="range-fill" id="pRangeFill"></i><input id="pMinR" type="range" min="0" max="1000" step="1" value="0" aria-label="Precio mínimo"><input id="pMaxR" type="range" min="0" max="1000" step="1" value="1000" aria-label="Precio máximo"></div>
       <input id="pMinPrice" type="hidden"><input id="pMaxPrice" type="hidden">
      </div>
-     <div class="filter-foot"><button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button></div>
+     <div class="filter-foot"><button class="chip" id="pOff" aria-pressed="false">Con descuento</button><span class="mut product-result-count" id="pResultCount" aria-live="polite"></span></div>
     </div>
    </div>
    <div class="pgrid" id="pres" hidden></div><div class="shops" id="plinks"></div>
@@ -233,6 +233,6 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
 <script src="apps.js?v=20261202-1" defer></script>
 <script src="vendor/cleave-zen.umd.js" defer></script>
 <script src="scanner.js?v=20261202-1" defer></script>
-<script type="module" src="app.js?v=20261202-5"></script>
+<script type="module" src="app.js?v=20261203-1"></script>
 </body>
 </html>

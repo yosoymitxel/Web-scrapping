@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  matchesFollowedKeyword,
   isDirectDiscount,
   matchesFollowedStore,
   storePromotionFingerprint,
@@ -82,4 +83,14 @@ test('el seguimiento vencido no produce alertas ni descuentos activos', () => {
   assert.equal(result.expired, true);
   assert.equal(result.follow.latestDeals.length, 0);
   assert.equal(result.newPromotions.length, 0);
+});
+
+test('seguir palabra clave: palabras enteras en título, categoría o descripción; descuentos y cuotas', () => {
+  assert.equal(matchesFollowedKeyword({ title: 'Netflix', category: 'Streaming y suscripciones' }, 'streaming'), true);
+  assert.equal(matchesFollowedKeyword({ title: 'Spotify Premium', desc: 'Pagá tu streaming con Visa' }, 'Streaming'), true);
+  assert.equal(matchesFollowedKeyword({ title: 'Streamingtv Store' }, 'streaming'), false);
+  const follow = { name: 'streaming', kind: 'keyword' };
+  const r = updateFollowedStore(follow, [{ id: 1, title: 'Netflix', category: 'Streaming', installments: 3 }, { id: 2, title: 'Nissei', discount_percent: 20 }]);
+  assert.equal(r.newPromotions.length, 1);
+  assert.equal(r.newPromotions[0].title, 'Netflix');
 });
