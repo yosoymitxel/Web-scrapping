@@ -300,11 +300,11 @@ async function gonzalezGimenez(q: string): Promise<P[]> {
 
   // El endpoint también encuentra subcadenas (por ejemplo, "TVT" en juegos de ollas).
   // En búsquedas cortas, exige coincidencia como palabra completa.
-  const shortTerms = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length === 2);
+  const shortTerms = q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length === 2);
   const matchesWholeTerm = (value: string, term: string) =>
     new RegExp('(^|[^a-z0-9])' + term + '([^a-z0-9]|$)', 'i').test(value);
   const items = data.data.filter((item: any) => {
-    const searchable = [item.nombre, item.categoria, item.marca].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const searchable = [item.nombre, item.categoria, item.marca].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     return shortTerms.every(term => matchesWholeTerm(searchable, term));
   });
   const products = items.map((item: any) => {
@@ -460,7 +460,7 @@ async function avanza(q: string): Promise<P[]> {
     }
     avanzaCache = { at: Date.now(), items: [...byId.values()].filter(x => x.stock > 0 && x.name), rate };
   }
-  const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const words = norm(q).split(/[^a-z0-9]+/).filter(w => w.length > 1);
   if (!words.length) return [];
   const { items, rate } = avanzaCache;
@@ -484,7 +484,7 @@ function jsonArrayAfter(text: string, marker: string): unknown[] {
   }
   return [];
 }
-const shopKey = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const shopKey = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 async function rebuscate(q: string): Promise<P[]> {
   const page = await html('https://rebuscate.com/results?q=' + encodeURIComponent(q));
   // deno-lint-ignore no-explicit-any
@@ -505,7 +505,59 @@ async function rebuscate(q: string): Promise<P[]> {
   return [...new Map(out.map(p => [p.shop + '|' + p.name, p])).values()];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza]];
+// MicrOfertas: búsqueda HTML de /buscar-avanzado.php. La ficha pública usa tarjetas .product-card.
+async function microOfertas(q: string): Promise<P[]> {
+  const origin = 'https://www.micro.com.py';
+  const searchUrl = origin + '/buscar-avanzado.php?q=' + encodeURIComponent(q) +
+    '&cat=&brand=&price_min=&price_max=&sort=newest';
+  const response = await fetch(searchUrl, {
+    headers: {
+      'user-agent': BROWSER,
+      'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'accept-language': 'es-PY,es;q=0.9',
+      'referer': origin + '/buscar-avanzado.php',
+    },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error('MicrOfertas HTTP ' + response.status);
+  const page = await response.text();
+  const lower = page.toLowerCase();
+  if (lower.includes('checking your browser') || lower.includes('verify you are human')) {
+    throw new Error('MicrOfertas devolvió un desafío anti-bot');
+  }
+  const reported = page.match(/([0-9][0-9.]*)\s+producto\(s\)\s+encontrado\(s\)/i);
+  const reportedCount = reported ? gs(reported[1]) : null;
+  const cards = page.split(/<div\s+class=["']product-card["'][^>]*>/i).slice(1);
+  const products = cards.map(block => {
+    const title = block.match(/<h3\b[^>]*class=["'][^"']*\bproduct-name\b[^"']*["'][^>]*>([\s\S]*?)<\/h3>/i)?.[1] || '';
+    const productPath = block.match(/<a\b[^>]*href=["']([^"']*\/producto\/[^"']+)["']/i)?.[1] || '';
+    const imageTag = block.match(/<img\b[^>]*>/i)?.[0] || '';
+    const imagePath = imageTag.match(/\bsrc=["']([^"']+)["']/i)?.[1] ||
+      imageTag.match(/\bdata-src=["']([^"']+)["']/i)?.[1] || '';
+    const priceBlock = block.match(/<div\b[^>]*class=["'][^"']*\bproduct-price\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] || '';
+    const oldBlock = block.match(/<(?:div|span)\b[^>]*class=["'][^"']*(?:product-price-old|price-old|old-price)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|span)>/i)?.[1] || '';
+    const name = ent(title);
+    const price = gs(ent(priceBlock));
+    const old = gs(ent(oldBlock));
+    let productUrl = '', imageUrl = '';
+    try {
+      productUrl = productPath ? new URL(productPath.replace(/&amp;/g, '&'), origin).href : '';
+      if (productUrl) {
+        const parsed = new URL(productUrl);
+        parsed.searchParams.set('ref', 'D67ZZWYQ');
+        productUrl = parsed.href;
+      }
+    } catch { productUrl = ''; }
+    try { imageUrl = imagePath ? new URL(imagePath.replace(/&amp;/g, '&'), origin).href : ''; } catch { imageUrl = ''; }
+    return done('MicrOfertas', name, price, old, imageUrl, productUrl);
+  }).filter(Boolean) as P[];
+  if (reportedCount !== null && reportedCount > 0 && !products.length) {
+    throw new Error('MicrOfertas: no se pudieron interpretar las tarjetas del catálogo');
+  }
+  return [...new Map(products.filter(p => p.url).map(p => [p.url, p])).values()];
+}
+
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza], ['MicrOfertas', microOfertas]];
 // Rebuscate va aparte: suma tiendas extra y no se cuenta como una tienda propia.
 const ALL: [string, (q: string) => Promise<P[]>][] = [...SHOPS, ['Rebuscate', rebuscate]];
 
@@ -519,7 +571,7 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v4:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v5:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
     const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
