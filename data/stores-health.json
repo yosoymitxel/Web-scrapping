@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-04T19:27:10.825Z",
+ "checkedAt": "2026-12-05T18:57:04.947Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -63,7 +63,7 @@
   },
   "Shopping China": {
    "status": "ok",
-   "detail": "192 productos",
+   "detail": "173 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Unicentro": {
@@ -91,9 +91,14 @@
    "detail": "60 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
+  "MicrOfertas": {
+   "status": "empty",
+   "detail": "respondió sin productos",
+   "since": "2026-12-05T18:57:04.947Z"
+  },
   "Rebuscate": {
    "status": "ok",
-   "detail": "28 productos",
+   "detail": "27 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
