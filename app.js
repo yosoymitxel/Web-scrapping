@@ -911,7 +911,7 @@ const drawShopDirectory = (query, items = []) => {
     const slug = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const url = base.includes('{slug}') ? base.replace('{slug}', encodeURIComponent(slug)).replace(/\{q\}/g, encodeURIComponent(query)) : base.includes('{q}') ? base.replace('{q}', encodeURIComponent(query)) : base + encodeURIComponent(query);
     const count = counts.get(storeKey(name)) || 0;
-    return '<a class="chip shop-link" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + 'Buscar ' + esc(query) + ' en ' + esc(name) + '">' +
+    return '<a class="chip shop-link" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Buscar ' + esc(query) + ' en ' + esc(name) + '">' +
       '<span>' + esc(name) + '</span>' +
       (showCount && count ? '<b class="shop-count">' + count + '</b>' : '') +
       '<svg class="ic shop-external" role="img" aria-label="Enlace externo"><use href="#i-external-link"/></svg></a>';

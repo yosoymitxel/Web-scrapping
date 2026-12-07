@@ -300,11 +300,11 @@ async function gonzalezGimenez(q: string): Promise<P[]> {
 
   // El endpoint también encuentra subcadenas (por ejemplo, "TVT" en juegos de ollas).
   // En búsquedas cortas, exige coincidencia como palabra completa.
-  const shortTerms = q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length === 2);
+  const shortTerms = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(term => term.length === 2);
   const matchesWholeTerm = (value: string, term: string) =>
     new RegExp('(^|[^a-z0-9])' + term + '([^a-z0-9]|$)', 'i').test(value);
   const items = data.data.filter((item: any) => {
-    const searchable = [item.nombre, item.categoria, item.marca].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const searchable = [item.nombre, item.categoria, item.marca].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     return shortTerms.every(term => matchesWholeTerm(searchable, term));
   });
   const products = items.map((item: any) => {
@@ -439,7 +439,8 @@ const innovagame = (q: string) => prestashop('Innovagame', 'https://www.innovaga
 
 // Avanza: la tienda carga su catálogo completo (USD) desde /api/shop-catalogo; se guarda 30 min en memoria
 // y se filtra acá. El precio de contado (precio_minorista) se pasa a ₲ con la cotización de la propia tienda.
-let avanzaCache: { at: number; items: { name: string; usd: number; stock: number }[]; rate: number } | null = null;
+// usd: precio en la moneda del producto (USD, o ₲ si pyg es true).
+let avanzaCache: { at: number; items: { name: string; usd: number; pyg?: boolean; stock: number }[]; rate: number } | null = null;
 async function avanza(q: string): Promise<P[]> {
   if (!avanzaCache || Date.now() - avanzaCache.at > 30 * 60e3) {
     const [cat, fx] = await Promise.all([
@@ -449,23 +450,23 @@ async function avanza(q: string): Promise<P[]> {
     // deno-lint-ignore no-explicit-any
     const rate = Number((Array.isArray(fx) ? fx : []).find((c: any) => c.descripcion === 'USD')?.venta) || 0;
     if (!rate) throw new Error('Avanza: sin cotización USD');
-    const byId = new Map<number, { name: string; usd: number; stock: number }>();
+    const byId = new Map<number, { name: string; usd: number; pyg?: boolean; stock: number }>();
     // deno-lint-ignore no-explicit-any
     for (const x of (cat?.products || []) as any[]) {
       const usd = Number(x.precio_minorista) || Number(x.precio_venta) || 0;
       const stock = Number(x.stock) || 0;
-      if (!usd || x.moneda_txt !== 'USD') continue;
+      if (!usd || (x.moneda_txt !== 'USD' && x.moneda_txt !== 'PYG')) continue;
       const prev = byId.get(x.id_mercaderia);
-      byId.set(x.id_mercaderia, { name: String(x.nombre || ''), usd, stock: (prev?.stock || 0) + stock });
+      byId.set(x.id_mercaderia, { name: String(x.nombre || ''), usd, pyg: x.moneda_txt === 'PYG', stock: (prev?.stock || 0) + stock });
     }
     avanzaCache = { at: Date.now(), items: [...byId.values()].filter(x => x.stock > 0 && x.name), rate };
   }
-  const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const words = norm(q).split(/[^a-z0-9]+/).filter(w => w.length > 1);
   if (!words.length) return [];
   const { items, rate } = avanzaCache;
   return items.filter(x => { const n = ' ' + norm(x.name).replace(/[^a-z0-9]+/g, ' ') + ' '; return words.every(w => n.includes(' ' + w)); }).slice(0, 60)
-    .map(x => done('Avanza', ent(x.name), Math.round(x.usd * rate / 100) * 100, 0, '', 'https://avanzagroupshop.com/?q=' + encodeURIComponent(x.name))).filter(Boolean) as P[];
+    .map(x => done('Avanza', ent(x.name), x.pyg ? Math.round(x.usd) : Math.round(x.usd * rate / 100) * 100, 0, '', 'https://avanzagroupshop.com/?q=' + encodeURIComponent(x.name))).filter(Boolean) as P[];
 }
 
 // Rebuscate: comparador con tiendas que no leemos directo (Mercado Digital, Sara Comercial, Central Shop,
@@ -484,18 +485,17 @@ function jsonArrayAfter(text: string, marker: string): unknown[] {
   }
   return [];
 }
-const shopKey = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const shopKey = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 async function rebuscate(q: string): Promise<P[]> {
   const page = await html('https://rebuscate.com/results?q=' + encodeURIComponent(q));
   // deno-lint-ignore no-explicit-any
   const products = jsonArrayAfter(rscText(page), '"initialProducts":') as any[];
   if (!products.length) throw new Error('Rebuscate: sin productos en la página');
-  const own = new Set(SHOPS.map(([name]) => shopKey(name)));
   const out: P[] = [];
   for (const product of products) {
     const url = 'https://rebuscate.com/product/' + encodeURIComponent(String(product.globalSku || ''));
     for (const offer of (product.prices || [])) {
-      if (!offer.inStock || own.has(shopKey(String(offer.storeName || '')))) continue;
+      if (!offer.inStock) continue;
       const price = Math.round(Number(offer.isOnOffer && offer.offerPrice ? offer.offerPrice : offer.latestPrice) || 0);
       const old = offer.isOnOffer && offer.offerPrice ? Math.round(Number(offer.latestPrice) || 0) : 0;
       const p = done(String(offer.storeName), ent(String(offer.productName || product.name || '')), price, old, String(offer.productImage || product.imageUrl || ''), url);
@@ -571,7 +571,7 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v5:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v6:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
     const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
@@ -591,6 +591,9 @@ Deno.serve(async req => {
   const errs: string[] = [];
   const all: P[] = [];
   res.forEach((r, i) => { if (r.status === 'fulfilled') all.push(...r.value); else errs.push(ALL[i][0] + ':' + r.reason?.message); });
+  // Ofertas de Rebuscate: solo de tiendas que no respondieron acá (si Tupi o Naranja fallan, entran por Rebuscate).
+  const answered = new Set(all.filter(p => !p.via).map(p => shopKey(p.shop)));
+  for (let i = all.length - 1; i >= 0; i--) if (all[i].via === 'Rebuscate' && answered.has(shopKey(all[i].shop))) all.splice(i, 1);
   all.sort((a, b) => a.price - b.price);
   const counts = Object.fromEntries([...SHOPS.map(([n]) => [n, all.filter(p => p.shop === n).length]), ['Rebuscate', all.filter(p => p.via === 'Rebuscate').length]]);
   if (all.length) {
