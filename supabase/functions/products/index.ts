@@ -355,9 +355,8 @@ async function unicentroPage(q: string, from: number): Promise<P[]> {
 async function unicentro(q: string): Promise<P[]> {
   const first = await unicentroPage(q, 0);
   const products = [...first];
-  if (first.length < 24) return products;
-  // Máximo tres páginas simultáneas y ocho páginas totales.
-  for (let page = 1; page < 8; page += 3) {
+  // Máximo tres páginas simultáneas y ocho páginas totales (solo si la primera vino llena).
+  for (let page = 1; first.length >= 24 && page < 8; page += 3) {
     const pages = Array.from({ length: Math.min(3, 8 - page) }, (_, index) => page + index);
     const results = await Promise.allSettled(pages.map(number => unicentroPage(q, number * 24)));
     let stop = false;
@@ -373,7 +372,12 @@ async function unicentro(q: string): Promise<P[]> {
     }
     if (stop) break;
   }
-  return [...new Map(products.filter(product => product.url).map(product => [product.url, product])).values()];
+  const unique = [...new Map(products.filter(product => product.url).map(product => [product.url, product])).values()];
+  // VTEX busca por cualquier palabra ("pc" trae una maleta "Nexus Pc"): se exigen todas las palabras al inicio
+  // de alguna palabra del nombre. Las largas se recortan 2 letras para aceptar plurales (televisores/televisor).
+  const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = norm(q).split(/[^a-z0-9]+/).filter(word => word.length > 1).map(word => word.length > 5 ? word.slice(0, -2) : word);
+  return unique.filter(product => { const name = ' ' + norm(product.name).replace(/[^a-z0-9]+/g, ' ') + ' '; return words.every(word => name.includes(' ' + word)); });
 }
 
 async function wilmar(q: string): Promise<P[]> {
@@ -571,7 +575,7 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v6:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v8:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
     const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
