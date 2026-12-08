@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-06T18:51:47.085Z",
+ "checkedAt": "2026-12-08T00:02:04.018Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -68,7 +68,7 @@
   },
   "Unicentro": {
    "status": "ok",
-   "detail": "192 productos",
+   "detail": "174 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "González Giménez": {
@@ -98,7 +98,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "27 productos",
+   "detail": "77 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
