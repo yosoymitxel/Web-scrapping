@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-08T22:04:02.545Z",
+ "checkedAt": "2026-12-10T01:06:32.072Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -32,9 +32,9 @@
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Wilmar": {
-   "status": "blocked",
-   "detail": "403",
-   "since": "2026-12-08T22:04:02.545Z"
+   "status": "ok",
+   "detail": "13 productos",
+   "since": "2026-12-10T01:06:32.072Z"
   },
   "Mega": {
    "status": "blocked",
@@ -98,7 +98,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "81 productos",
+   "detail": "80 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
