@@ -222,6 +222,25 @@ async function pchouse(q: string): Promise<P[]> {
   return [...new Map(products.map(product => [product.url, product])).values()];
 }
 
+
+// Konext: catálogo WooCommerce Store API; precios publicados en guaraníes (minor unit del API).
+async function konext(q: string): Promise<P[]> {
+  const endpoint = 'https://konext.com.py/wp-json/wc/store/v1/products?search=' + encodeURIComponent(q) + '&per_page=100';
+  const raw = await html(endpoint);
+  const items = JSON.parse(raw);
+  if (!Array.isArray(items)) throw new Error('Konext returned an invalid product list');
+  const products = items.map(item => {
+    const prices = item.prices || {};
+    if (prices.currency_code && prices.currency_code !== 'PYG') return null;
+    const minorUnit = Math.max(0, Math.min(4, Number(prices.currency_minor_unit) || 0));
+    const divisor = 10 ** minorUnit;
+    const amount = (value: unknown) => Math.round((Number(value) || 0) / divisor);
+    const image = item.images?.[0]?.src || item.images?.[0]?.thumbnail || '';
+    return done('Konext', ent(String(item.name || '')), amount(prices.price), amount(prices.regular_price), String(image), String(item.permalink || ''));
+  }).filter(Boolean) as P[];
+  return [...new Map(products.filter(product => product.url).map(product => [product.url, product])).values()];
+}
+
 // Shopping China: resultados renderizados en HTML por Rails; páginas de 24 productos.
 function shoppingChinaPageProducts(page: string): P[] {
   const starts = [...page.matchAll(/<div\b(?=[^>]*class=["'][^"']*\bsc-prod-card-shell\b[^"']*["'])[^>]*>/gi)];
@@ -561,7 +580,7 @@ async function microOfertas(q: string): Promise<P[]> {
   return [...new Map(products.filter(p => p.url).map(p => [p.url, p])).values()];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza], ['MicrOfertas', microOfertas]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Konext', konext], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza], ['MicrOfertas', microOfertas]];
 // Rebuscate va aparte: suma tiendas extra y no se cuenta como una tienda propia.
 const ALL: [string, (q: string) => Promise<P[]>][] = [...SHOPS, ['Rebuscate', rebuscate]];
 
@@ -575,7 +594,7 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v8:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v9:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
     const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));

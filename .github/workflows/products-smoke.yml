@@ -51,3 +51,17 @@ jobs:
             if (shop === 'González Giménez' && !result.first?.url?.includes('gonzalezgimenez.com.py')) throw new Error('González Giménez returned an invalid product URL');
           }
           NODE
+
+      - name: Check live Konext catalog search
+        run: |
+          node --input-type=module <<'NODE'
+          const url = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=cargador%20portatil&debug=1';
+          const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
+          if (!response.ok) throw new Error('products endpoint returned HTTP ' + response.status);
+          const data = await response.json();
+          const result = data.Konext;
+          console.log('Konext:', JSON.stringify(result));
+          if (!result || result.error || result.n < 1) throw new Error('Konext returned no products for cargador portatil');
+          if (!result.first?.url?.startsWith('https://konext.com.py/')) throw new Error('Konext returned an invalid product URL');
+          if (!Number.isFinite(result.first.price) || result.first.price <= 0) throw new Error('Konext returned an invalid price');
+          NODE
