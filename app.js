@@ -880,8 +880,7 @@ if (curView === 'tarjetas' && (startParams.get('area') === 'promos' || startPara
 
 // Productos: abre el buscador de cada tienda (sin scraping)
 const GENERAL = [['Rebuscate','https://rebuscate.com/?q=']];
-const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Olier','https://olier.com.py/buscador?q={q}&buscar='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='], // Compumarket queda manual hasta revisar su búsqueda automática.
-['Compumarket','https://compumarket.com.py/buscador?q={q}&size=n_20_n&sort-field=porcentaje_descuento&sort-direction=desc'],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Konext','https://konext.com.py/?s={q}&post_type=product'],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Universo','https://universo.com.py/buscar?q={q}'],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query='],['Avanza','https://avanzagroupshop.com/?q='],['González Giménez','https://www.gonzalezgimenez.com.py/buscador?q={q}&buscar='],['MicrOfertas','https://www.micro.com.py/buscar-avanzado.php?q={q}&cat=&brand=&price_min=&price_max=&sort=newest&ref=D67ZZWYQ']];
+const SHOPS = [['Nissei','https://nissei.com/py/catalogsearch/result/?q='],['Olier','https://olier.com.py/buscador?q={q}&buscar='],['Tienda Naranja','https://tiendanaranja.com.py/catalogsearch/result/?q='],['Contimarket','https://www.contimarket.com/search?Box=False&q='],['Compulandia','https://www.compulandia.com.py/py/store?q='],['Compumarket','https://compumarket.com.py/buscador?q={q}'],['Visuar','https://visuar.com.py/searchiqit?s='],['Tecnoga','https://tecnoga.com.py/?post_type=product&s='],['PC House','https://www.pchouse.com.py/?s={q}&post_type=product'],['Innovagame','https://www.innovagame.com.py/busqueda?controller=search&s='],['Cellshop','https://cellshop.com.py/catalogsearch/result/?q='],['Konext','https://konext.com.py/?s={q}&post_type=product'],['Wilmar','https://wilmarcenter.com.py/?post_type=product&s='],['Mega','https://megaelectronicos.com.py/producto/buscar/?search='],['Hogar Feliz','https://www.hogarfeliz.com.py/productos?q='],['Porter','https://porter.com.py/index.php?route=product/search&search='],['Tupi','https://www.tupi.com.py/buscar?productos='],['Universo','https://universo.com.py/buscar?q={q}'],['Bristol','https://www.bristol.com.py/catalogo?q='],['Compras Paraguai','https://www.comprasparaguai.com.br/busca/?q='],['Shopping China','https://www.shoppingchina.com.py/site/search?query='],['Avanza','https://avanzagroupshop.com/?q='],['González Giménez','https://www.gonzalezgimenez.com.py/buscador?q={q}&buscar='],['MicrOfertas','https://www.micro.com.py/buscar-avanzado.php?q={q}&cat=&brand=&price_min=&price_max=&sort=newest&ref=D67ZZWYQ']];
 const normalizeProductName = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const safeProductUrl = value => {
   try { const u = new URL(String(value || ''), location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
@@ -890,8 +889,9 @@ const sameProductModel = isSameProductModel;
 const storeKey = name => normalizeProductName(name);
 // Estado de las tiendas: chequeo diario (data/stores-health.json) y errores de cada búsqueda (cabecera x-errors).
 let storesHealth = {};
-// Tiendas sin integración automática: se muestran como enlaces manuales hasta revisar su buscador.
-const NO_AUTO = ['Compulandia', 'Compras Paraguai', 'Compumarket', 'Universo', 'Olier'];
+// Bloquean siempre (Cloudflare): no se consultan solas, solo enlace.
+// Compumarket y Olier arman sus resultados en el navegador: quedan como enlace en "Otras tiendas", no como caídas.
+const NO_AUTO = ['Compulandia', 'Compras Paraguai'];
 const searchErrors = new Map();
 load('stores-health').then(d => { storesHealth = d?.stores || {}; if (prod.q) drawShopDirectory(prod.q, prod.items); });
 const drawShopDirectory = (query, items = []) => {
@@ -1176,7 +1176,7 @@ const prodCard = p => {
       (tracked ? 'Siguiendo' : 'Seguir precio') + '</button>' + calcLink(p.name, p.price, p.shop) + '</div></article>';
 };
 async function searchProducts(q, force = false) {
-  const k = q.toLowerCase(), cached = store.get('panel.prod.v7', {})[k];
+  const k = q.toLowerCase(), cached = store.get('panel.prod.v8', {})[k];
   if (!force && cached && Date.now() - cached.t < 6 * 36e5) { searchErrors.set(k, cached.errors || []); return cached.data; }
   const url = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=' + encodeURIComponent(q) + (force ? '&refresh=1' : '');
   const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
@@ -1185,10 +1185,10 @@ async function searchProducts(q, force = false) {
   // "Tienda:mensaje | Tienda:mensaje" (solo en respuestas recién armadas; con caché del servidor no viene).
   const errors = (r.headers.get('x-errors') || '').split(' | ').map(e => e.split(':')[0].trim()).filter(Boolean);
   if (r.headers.get('x-cache') !== 'hit') searchErrors.set(k, errors);
-  const latestCache = store.get('panel.prod.v7', {});
+  const latestCache = store.get('panel.prod.v8', {});
   latestCache[k] = {t:Date.now(), data:d, errors:searchErrors.get(k) || []};
   const keep = Object.entries(latestCache).sort((x,y) => y[1].t - x[1].t).slice(0,12);
-  store.set('panel.prod.v7', Object.fromEntries(keep));
+  store.set('panel.prod.v8', Object.fromEntries(keep));
   return d;
 }
 const offOf = p => p.off || (p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0);

@@ -392,11 +392,29 @@ async function unicentro(q: string): Promise<P[]> {
     if (stop) break;
   }
   const unique = [...new Map(products.filter(product => product.url).map(product => [product.url, product])).values()];
-  // VTEX busca por cualquier palabra ("pc" trae una maleta "Nexus Pc"): se exigen todas las palabras al inicio
-  // de alguna palabra del nombre. Las largas se recortan 2 letras para aceptar plurales (televisores/televisor).
+  // VTEX busca por cualquier palabra ("pc" trae una maleta "Nexus Pc").
+  return withEveryWord(q, unique);
+}
+
+// Para buscadores que también miran la descripción o buscan cualquier palabra: se exigen todas las palabras
+// al inicio de alguna palabra del nombre. Las largas se recortan 2 letras para aceptar plurales (televisores/televisor).
+function withEveryWord(q: string, products: P[]): P[] {
   const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const words = norm(q).split(/[^a-z0-9]+/).filter(word => word.length > 1).map(word => word.length > 5 ? word.slice(0, -2) : word);
-  return unique.filter(product => { const name = ' ' + norm(product.name).replace(/[^a-z0-9]+/g, ' ') + ' '; return words.every(word => name.includes(' ' + word)); });
+  return products.filter(product => { const name = ' ' + norm(product.name).replace(/[^a-z0-9]+/g, ' ') + ' '; return words.every(word => name.includes(' ' + word)); });
+}
+
+// Universo: buscador en HTML (Laravel). También busca en la descripción ("cargador" trae celulares), por eso se filtra por nombre.
+async function universo(q: string): Promise<P[]> {
+  const b = await html('https://universo.com.py/buscar?q=' + encodeURIComponent(q));
+  const products = b.split('product-card-variant-root').slice(1).map(blk => {
+    const link = blk.match(/<a href="([^"]+)" class="[^"]*product-card-link/);
+    const name = blk.match(/product-card-title-text">([^<]+)</);
+    const img = blk.match(/<img src="([^"]+)" class="[^"]*product-card-image/);
+    const price = blk.match(/product-card-cash-price">([^<]+)</), old = blk.match(/product-card-cash-prev-price">([^<]+)</);
+    return link && name && price ? done('Universo', ent(name[1]), gs(price[1]), old ? gs(old[1]) : 0, img?.[1] || '', link[1]) : null;
+  }).filter(Boolean) as P[];
+  return withEveryWord(q, [...new Map(products.map(product => [product.url, product])).values()]);
 }
 
 async function wilmar(q: string): Promise<P[]> {
@@ -580,7 +598,7 @@ async function microOfertas(q: string): Promise<P[]> {
   return [...new Map(products.filter(p => p.url).map(p => [p.url, p])).values()];
 }
 
-const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Konext', konext], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza], ['MicrOfertas', microOfertas]];
+const SHOPS: [string, (q: string) => Promise<P[]>][] = [['Contimarket', contimarket], ['Tienda Naranja', naranja], ['Tecnoga', tecnoga], ['PC House', pchouse], ['Konext', konext], ['Nissei', nissei], ['Cellshop', cellshop], ['Wilmar', wilmar], ['Mega', mega], ['Hogar Feliz', hogar], ['Porter', porter], ['Tupi', tupi], ['Bristol', bristol], ['Shopping China', shoppingChina], ['Unicentro', unicentro], ['Universo', universo], ['González Giménez', gonzalezGimenez], ['Visuar', visuar], ['Innovagame', innovagame], ['Avanza', avanza], ['MicrOfertas', microOfertas]];
 // Rebuscate va aparte: suma tiendas extra y no se cuenta como una tienda propia.
 const ALL: [string, (q: string) => Promise<P[]>][] = [...SHOPS, ['Rebuscate', rebuscate]];
 
@@ -594,7 +612,7 @@ Deno.serve(async req => {
   const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
   const json = (d: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(d), { headers: { ...CORS, 'content-type': 'application/json', ...extra } });
   if (!q) return json([]);
-  const cacheKey = 'v9:' + q.replace(/\s+/g, ' ');
+  const cacheKey = 'v10:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
     const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
