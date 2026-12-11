@@ -2,7 +2,7 @@
 import webpush from 'npm:web-push@3.6.7';
 import { findWishlistMatch, safeProductUrl } from './product-matching.mjs';
 import { analyzeWishlistPrice, findComparableOffers, targetPriceState } from './wishlist-tracking.mjs';
-import { updateFollowedStore } from './store-follow.mjs';
+import { updateFollowedStore, cardDealsForShop } from './store-follow.mjs';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -134,6 +134,7 @@ Deno.serve(async req => {
 
   const priceAlerts = new Map<string, any[]>();
   const targetAlerts = new Map<string, any[]>();
+  const cardAlerts = new Map<string, any[]>();
   let updatedItems = 0;
   const checkedAt = new Date().toISOString();
   for (const row of wishlistRows) {
@@ -161,7 +162,19 @@ Deno.serve(async req => {
           missing: false,
           error: '',
           change: priceState.change,
+          cardDeals: cardDealsForShop(promos, found.shop),
         };
+        // Aviso una vez por promo de tarjeta nueva en la tienda del producto.
+        const seen = new Set(Array.isArray(item.cardNotified) ? item.cardNotified : []);
+        const fresh = item.latest.cardDeals.filter((d: any) => !seen.has(d.fingerprint));
+        if (fresh.length) {
+          const d = fresh[0];
+          const list = cardAlerts.get(row.user_id) || [];
+          list.push({ name: found.name || item.name, shop: found.shop, price: Math.round(found.price * (100 - d.discountPercent) / 100), percent: d.discountPercent, bank: d.bankShort, when: d.when || d.days.join(', ') });
+          cardAlerts.set(row.user_id, list);
+          fresh.forEach((x: any) => seen.add(x.fingerprint));
+          item.cardNotified = [...seen].slice(-50);
+        }
         if (targetState.shouldNotify && profileByUser.get(row.user_id)?.notify?.price !== false &&
             (subscriptionsByUser.get(row.user_id) || []).length > 0) {
           item.targetAlertedFor = targetState.targetPrice;
@@ -296,6 +309,14 @@ Deno.serve(async req => {
         url: PANEL + '#tarjetas',
         tag: 'wishlist-target',
       };
+      for (const sub of userSubs) if (await pushPayload(sub.subscription, payload, sub.endpoint)) sent++;
+    }
+
+    const cards = cardAlerts.get(userId) || [];
+    if (want.price && cards.length) {
+      const body = cards.slice(0, 3).map(a => `${a.name}: ${money(a.price)} con ${a.bank} (-${a.percent}%${a.when ? ', ' + a.when : ''}) · ${a.shop}`)
+        .join(' | ') + (cards.length > 3 ? ` y ${cards.length - 3} más` : '');
+      const payload = { title: `Promo con tarjeta en tu wishlist (${cards.length})`, body, url: PANEL + '#tarjetas', tag: 'wishlist-card' };
       for (const sub of userSubs) if (await pushPayload(sub.subscription, payload, sub.endpoint)) sent++;
     }
 

@@ -3,7 +3,7 @@ import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
-import { updateFollowedStore } from './supabase/functions/notify/store-follow.mjs?v=20261203-1';
+import { updateFollowedStore, cardDealsForShop } from './supabase/functions/notify/store-follow.mjs?v=20261211-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -1002,6 +1002,9 @@ const wishCard = w => {
     : 'Faltan ' + wishPrice(currentPrice - targetPrice);
   const offers = Array.isArray(latest.offers) ? latest.offers : (Array.isArray(latest.sameProduct) ? latest.sameProduct : []);
   const offersMarkup = offers.length ? '<div class="wish-offers"><b>En otras tiendas</b>' + offers.slice(0,4).map((offer, i) => wishOffer(offer, currentPrice, w.id + '|' + i)).join('') + '</div>' : '';
+  const cardDeals = Array.isArray(promos) ? cardDealsForShop(promos, current.shop || w.shop) : (latest.cardDeals || []);
+  const cardMarkup = currentPrice && cardDeals.length ? '<div class="wish-offers"><b>Con tarjeta</b>' + cardDeals.map(d =>
+    '<div class="store-follow-deal"><div><b>' + wishPrice(Math.round(currentPrice * (100 - d.discountPercent) / 100)) + '</b><small>' + esc([d.bankShort, d.when || d.days.join(', ')].filter(Boolean).join(' · ')) + '</small></div><strong>-' + d.discountPercent + '%</strong>' + (d.href ? A(d.href, 'Bases') : '') + '</div>').join('') + '</div>' : '';
   const updated = latest.checkedAt ? 'Revisado ' + wishDate(latest.checkedAt) : '';
   const targetValue = targetPrice > 0 ? groupDigits(String(Math.round(targetPrice))) : '';
   const busy = wishlistBusyIds.has(String(w.id));
@@ -1018,7 +1021,7 @@ const wishCard = w => {
       '<input name="targetPrice" type="text" inputmode="numeric" data-money autocomplete="off" placeholder="Ej. 350.000" aria-label="Precio objetivo en guaraníes para ' + esc(w.name) + '" value="' + targetValue + '">' +
       '<button class="chip" type="submit">Guardar</button>' + (targetPrice ? '<button class="chip" type="button" data-wish-target-clear="' + esc(w.id) + '">Quitar</button>' : '') +
       '</form></div>' +
-    wishHistoryMarkup(w) + offersMarkup +
+    wishHistoryMarkup(w) + cardMarkup + offersMarkup +
     '<div class="wish-card-footer"><small>' + esc(latest.error ? 'Falló la revisión: ' + latest.error : updated) + '</small>' +
     '<div class="wish-card-actions"><button class="chip" type="button" data-wish-refresh="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Revisando…' : 'Revisar') + '</button><button class="chip" type="button" data-wish-remove="' + esc(w.id) + '"' + (busy ? ' disabled' : '') + '>Quitar</button>' + calcLink(w.name, currentPrice, current.shop || w.shop) + '</div></div>' +
   '</article>';

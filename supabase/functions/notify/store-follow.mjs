@@ -90,3 +90,9 @@ export const updateFollowedStore = (follow, promotions, now = new Date()) => {
   };
   return { follow: next, newPromotions: newPromotions.map(snapshot), expired };
 };
+
+// Promos de tarjeta (descuento directo) del comercio donde está el producto; la mejor primero.
+export const cardDealsForShop = (promotions, shop) => !Array.isArray(promotions) ? [] : promotions
+  .filter(p => isDirectDiscount(p) && matchesFollowedStore(p, shop))
+  .sort((a, b) => Number(b.discount_percent) - Number(a.discount_percent))
+  .slice(0, 3).map(snapshot);
