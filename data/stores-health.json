@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-11T03:50:30.038Z",
+ "checkedAt": "2026-12-12T03:43:05.852Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -20,6 +20,11 @@
    "status": "ok",
    "detail": "100 productos",
    "since": "2026-12-02T21:30:18.724Z"
+  },
+  "Konext": {
+   "status": "ok",
+   "detail": "76 productos",
+   "since": "2026-12-12T03:43:05.852Z"
   },
   "Nissei": {
    "status": "ok",
@@ -71,6 +76,11 @@
    "detail": "175 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
+  "Universo": {
+   "status": "ok",
+   "detail": "20 productos",
+   "since": "2026-12-12T03:43:05.852Z"
+  },
   "González Giménez": {
    "status": "ok",
    "detail": "15 productos",
@@ -98,7 +108,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "79 productos",
+   "detail": "78 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
