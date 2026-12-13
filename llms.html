@@ -6,8 +6,9 @@
 <p><em>La página se arma con JavaScript, así que su HTML no trae los datos. Para leerlos, usá directamente estas URLs, que devuelven JSON sin JavaScript.</em></p>
 <h2>Buscar el precio de un producto</h2>
 <p>Página HTML (text/html) con una tabla de precios, para lectores que solo aceptan HTML:</p>
-<p>GET <a href="https://precios.yosoymitxel.workers.dev/?q=QUÉ_BUSCAR">https://precios.yosoymitxel.workers.dev/?q=QUÉ_BUSCAR</a></p>
-<p>Ejemplo: <a href="https://precios.yosoymitxel.workers.dev/?q=xiaomi%20buds%20pro">https://precios.yosoymitxel.workers.dev/?q=xiaomi%20buds%20pro</a></p>
+<p>GET <code>https://precios.yosoymitxel.workers.dev/p/QUE-BUSCAR</code> (minúsculas, sin tildes, palabras separadas por guiones)</p>
+<p>Ejemplo: <a href="https://precios.yosoymitxel.workers.dev/p/xiaomi-buds-pro">https://precios.yosoymitxel.workers.dev/p/xiaomi-buds-pro</a></p>
+<p><code>?q=QUÉ_BUSCAR</code> redirige a esa misma página. Búsquedas frecuentes: <a href="https://precios.yosoymitxel.workers.dev/sitemap.xml">sitemap.xml</a>.</p>
 <p>La misma búsqueda en JSON:</p>
 <p>GET <a href="https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=QUÉ_BUSCAR">https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=QUÉ_BUSCAR</a></p>
 <p>Ejemplo: <a href="https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=xiaomi%20buds%20pro">https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=xiaomi%20buds%20pro</a></p>

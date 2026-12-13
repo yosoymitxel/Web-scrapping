@@ -7,9 +7,11 @@
 
 Página HTML (text/html) con una tabla de precios, para lectores que solo aceptan HTML:
 
-GET https://precios.yosoymitxel.workers.dev/?q=QUÉ_BUSCAR
+GET https://precios.yosoymitxel.workers.dev/p/QUE-BUSCAR (minúsculas, sin tildes, palabras separadas por guiones)
 
-Ejemplo: https://precios.yosoymitxel.workers.dev/?q=xiaomi%20buds%20pro
+Ejemplo: https://precios.yosoymitxel.workers.dev/p/xiaomi-buds-pro
+
+`?q=QUÉ_BUSCAR` redirige a esa misma página. Lista de búsquedas frecuentes: https://precios.yosoymitxel.workers.dev/sitemap.xml
 
 La misma búsqueda en JSON:
 
