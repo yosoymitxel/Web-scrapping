@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-12T03:43:05.852Z",
+ "checkedAt": "2026-12-13T02:18:24.063Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -108,7 +108,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "78 productos",
+   "detail": "79 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
