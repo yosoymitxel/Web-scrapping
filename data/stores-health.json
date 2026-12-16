@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-16T04:51:39.890Z",
+ "checkedAt": "2026-12-16T20:01:57.435Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -23,7 +23,7 @@
   },
   "Konext": {
    "status": "ok",
-   "detail": "75 productos",
+   "detail": "74 productos",
    "since": "2026-12-12T03:43:05.852Z"
   },
   "Nissei": {
@@ -83,7 +83,7 @@
   },
   "González Giménez": {
    "status": "ok",
-   "detail": "14 productos",
+   "detail": "13 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Visuar": {
@@ -108,7 +108,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "78 productos",
+   "detail": "81 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
