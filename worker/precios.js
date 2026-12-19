@@ -4,6 +4,7 @@
 const API = 'https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products';
 const PANEL = 'https://yosoymitxel.github.io/Web-scrapping/';
 const TTL = 6 * 3600;
+const MAX_ROWS = 100; // páginas livianas: las búsquedas amplias traen 600+ resultados
 const POPULAR = [
   'iphone', 'samsung galaxy', 'xiaomi', 'redmi note', 'motorola', 'monitor', 'monitor xiaomi', 'monitor samsung',
   'notebook', 'notebook lenovo', 'macbook', 'tablet', 'smart tv', 'tv 55', 'tv 65', 'playstation 5', 'nintendo switch',
@@ -66,11 +67,11 @@ function page(origin, slug, items) {
     itemListElement: list.slice(0, 20).map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: {
       '@type': 'Product', name: p.name, ...(safeUrl(p.img) && { image: p.img }),
       offers: { '@type': 'Offer', price: p.price, priceCurrency: 'PYG', url: safeUrl(p.url) || canon, seller: { '@type': 'Organization', name: p.shop } } } })) };
-  const rows = list.map(p => `<tr><td>${safeUrl(p.img) ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ''}</td><td>${esc(p.name)}</td><td>${esc(p.shop)}</td>
+  const rows = list.slice(0, MAX_ROWS).map(p => `<tr><td>${safeUrl(p.img) ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ''}</td><td>${esc(p.name)}</td><td>${esc(p.shop)}</td>
 <td class="n"><b>${gs(p.price)}</b>${p.old > p.price ? `<br><s>${gs(p.old)}</s>${p.off ? ` −${p.off}%` : ''}` : ''}</td><td>${safeUrl(p.url) ? `<a href="${esc(p.url)}" rel="nofollow noopener">Ver</a>` : ''}</td></tr>`).join('');
   const body = `<nav class="bc" aria-label="Ruta"><a href="${PANEL}">Panel PY</a> › <a href="${origin}/">Precios</a> › ${esc(Q)}</nav>
 <h1>${esc(Q)}: precios en Paraguay</h1>
-<p class="sum">${list.length ? `El más barato es <b>${esc(list[0].name)}</b> en ${esc(list[0].shop)} a ${gs(min)}. ${list.length} resultados en ${shops.size} tiendas, de menor a mayor precio.` : 'Ninguna tienda tiene este producto ahora.'} Actualizado el ${today}.</p>
+<p class="sum">${list.length ? `El más barato es <b>${esc(list[0].name)}</b> en ${esc(list[0].shop)} a ${gs(min)}. ${list.length} resultados en ${shops.size} tiendas, de menor a mayor precio.${list.length > MAX_ROWS ? ` Se muestran los ${MAX_ROWS} más baratos.` : ''}` : 'Ninguna tienda tiene este producto ahora.'} Actualizado el ${today}.</p>
 ${list.length ? `<div class="k"><div><b>${gs(min)}</b><span>Precio más bajo</span></div><div><b>${gs(max)}</b><span>Precio más alto</span></div><div><b>${shops.size}</b><span>Tiendas</span></div></div>
 <div class="t"><table><thead><tr><th><span hidden>Foto</span></th><th>Producto</th><th>Tienda</th><th>Precio</th><th><span hidden>Enlace</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
 <p><a href="${PANEL}?q=${encodeURIComponent(q)}#compras">Seguir este precio en Panel PY</a></p>
@@ -99,6 +100,7 @@ async function render(url) {
   const origin = url.origin, path = url.pathname.replace(/\/+$/, '') || '/';
   const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${TTL}` } });
   const text = (body, type) => new Response(body, { headers: { 'content-type': type + '; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+  if (path === '/google8acfebc7f9abc4a9.html') return text('google-site-verification: google8acfebc7f9abc4a9.html', 'text/html');
   if (path === '/robots.txt') return text(robots(origin), 'text/plain');
   if (path === '/sitemap.xml') return text(sitemap(origin), 'application/xml');
   const q = url.searchParams.get('q');
