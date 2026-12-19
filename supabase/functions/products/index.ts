@@ -8,7 +8,9 @@ const H = { apikey: KEY, authorization: 'Bearer ' + KEY, 'content-type': 'applic
 
 type P = { shop: string; name: string; price: number; old?: number; off?: number; img: string; url: string; via?: string };
 
-const ent = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const untag = (s: string) => { for (let p = ''; p !== s;) { p = s; s = s.replace(/<[^>]*>/g, ''); } return s; };
+// &amp; va al final: así "&amp;#60;" queda como texto "&#60;" y no se decodifica dos veces.
+const ent = (s: string) => untag(s).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const gs = (s: string) => Math.round(+s.replace(/[^\d]/g, '')) || 0;
 const done = (shop: string, name: string, price: number, old: number, img: string, url: string): P | null => {
   if (!name || !price || !url) return null;

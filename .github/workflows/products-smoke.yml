@@ -15,6 +15,7 @@ on:
       - 'scripts/promo-search.test.mjs'
       - 'scripts/product-matching.live-smoke.mjs'
       - '.github/workflows/products-smoke.yml'
+permissions: { contents: read }
 jobs:
   smoke:
     runs-on: ubuntu-latest

@@ -18,7 +18,9 @@ const get = async (url, as = 'json') => {
 const save = (name, data) => writeFile(`data/${name}.json`, JSON.stringify({ at: new Date().toISOString(), ...data }));
 const dec = s => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
   .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
-const clean = s => dec(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+// Repite hasta que no quede ninguna etiqueta ("<scr<b>ipt>" no deja "<script>").
+const untag = s => { for (let p; p !== s;) { p = s; s = s.replace(/<[^>]*>/g, ''); } return s; };
+const clean = s => dec(untag(s)).replace(/\s+/g, ' ').trim();
 const step = async (name, fn) => {
   if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return;
   try { await save(name, await fn()); console.log('ok', name); }
