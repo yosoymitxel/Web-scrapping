@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-19T15:36:12.659Z",
+ "checkedAt": "2026-12-20T15:50:34.625Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -68,7 +68,7 @@
   },
   "Shopping China": {
    "status": "ok",
-   "detail": "166 productos",
+   "detail": "192 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Unicentro": {
@@ -108,7 +108,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "77 productos",
+   "detail": "79 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
