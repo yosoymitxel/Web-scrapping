@@ -233,6 +233,10 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
 <script src="apps.js?v=20261202-1" defer></script>
 <script src="vendor/cleave-zen.umd.js" defer></script>
 <script src="scanner.js?v=20261202-1" defer></script>
-<script type="module" src="app.js?v=20261222-3"></script>
+<script>if(!localStorage.getItem('demoP')){localStorage.setItem('demoP','1');const d=n=>new Date(Date.now()+n*864e5).toISOString();
+const D=(title,bankShort,discountPercent)=>({title,bankShort,discountPercent,cards:[],days:['Todos'],when:'',href:''});
+localStorage.setItem('panel.profile',JSON.stringify({steam:'',links:[],cards:['GNB','Continental'],followedStores:[['Tienda Naranja',[D('Tienda Naranja','Itaú',25),D('Tienda Naranja','GNB',10)]],['PC House',[D('PC House','Itaú',5)]]].map(([name,latestDeals],i)=>({id:'f'+i,name,addedAt:d(-1),expiresAt:d(29),latestDeals,lastCheckedAt:d(0),notified:[]})),
+productWishlist:[['Teclado demo','PC House',125000],['Monitor demo','Nissei',1500000]].map(([name,shop,price],i)=>({id:'w'+i,query:name,name,shop,url:'https://example.com/',img:'',price,old:0,off:0,targetPrice:price*.8,addedAt:d(-3),history:[],latest:null}))}));}</script>
+ <script type="module" src="app.js?v=20261222-3"></script>
 </body>
 </html>
