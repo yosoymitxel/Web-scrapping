@@ -233,6 +233,10 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
 <script src="apps.js?v=20261202-1" defer></script>
 <script src="vendor/cleave-zen.umd.js" defer></script>
 <script src="scanner.js?v=20261202-1" defer></script>
+<script>if(!localStorage.getItem('demo3')){localStorage.setItem('demo3','1');const d=n=>new Date(Date.now()+n*864e5).toISOString();
+localStorage.setItem('panel.profile',JSON.stringify({steam:'demo',links:[],followedStores:[['Contimarket',1],['Tienda naranja',9],['nissei',-2]].map(([name,n],i)=>({id:'f'+i,name,addedAt:d(n-30),expiresAt:d(n),latestDeals:i==1?[{title:'Tienda Naranja',discountPercent:20,bankShort:'Demo',cards:[],days:['Lunes'],when:'',href:''}]:[],lastCheckedAt:d(0),notified:[]})),
+productWishlist:[{id:'w1',query:'monitor',name:'Monitor Gamer Curvo 27 pulgadas QHD 180 Hz FreeSync Premium HDMI DisplayPort Negro',shop:'Nissei',url:'https://nissei.com/',img:'',price:1500000,old:0,off:0,addedAt:d(-3),history:[{price:1500000,shop:'Nissei',url:'https://nissei.com/',at:d(-3)}],latest:null}]}));
+localStorage.setItem('panel.wl',JSON.stringify({user:'demo',t:Date.now(),data:{games:Array.from({length:15},(_,i)=>({id:400+i*10,name:'Juego '+(i+1),off:0,usd:i+5}))}}));}</script>
 <script type="module" src="app.js?v=20261222-2"></script>
 </body>
 </html>
