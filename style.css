@@ -802,4 +802,6 @@ a.chip { gap: 6px; }
 .is-other .pimgw, .is-other .bank { filter: grayscale(1); opacity: .65; }
 .pdeal.is-other { border: 1px solid var(--line); color: var(--mut); }
 .pdeal .no-card { display: block; border: 0; padding: 0; margin-top: 1px; }
-.cine-deal .no-card { margin: 0 0 0 8px; }
+.cine-promos .cine-deal.is-other { border-style: dashed; color: var(--mut); }
+.cine-promos .cine-deal.is-other i { opacity: 1; }
+.lbl + .pass-hint { margin: 2px 0 10px; }
