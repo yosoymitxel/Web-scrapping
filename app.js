@@ -3,7 +3,7 @@ import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
-import { updateFollowedStore, isFollowExpired, cardDealsForShop } from './supabase/functions/notify/store-follow.mjs?v=20261222-1';
+import { updateFollowedStore, isFollowExpired, cardDealsForShop, isMyBank, myBanksFirst } from './supabase/functions/notify/store-follow.mjs?v=20261222-2';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -439,6 +439,8 @@ const usdS = n => 'US$ ' + n.toLocaleString('es-PY', { minimumFractionDigits: 2,
 const money = usd => usd == null ? '' : R ? gs(usd) : usdS(usd);
 const worth = w => { const n = num(w); return n == null ? w : money(n); };
 const pygS = n => '₲ ' + Math.round(n).toLocaleString('es-PY');
+// Precio de tienda (viene en guaraníes) en la moneda del perfil
+const pygCur = n => cur === 'PYG' || !R || !fx.PYG ? pygS(n) : money(n / fx.PYG);
 // Único formato de precio: principal en la moneda del perfil; abajo el original si difiere; mínimo solo si es menor
 const priceBox = ({ usd = null, pyg = null, min = null, was = null, off = 0, extra = '' }) => {
   const u = usd ?? (pyg != null && fx.PYG ? pyg / fx.PYG : null);
@@ -450,35 +452,47 @@ const priceBox = ({ usd = null, pyg = null, min = null, was = null, off = 0, ext
   const wasT = wu != null && wu > u ? `<small class="was"><s>${money(wu)}</s>${off ? ` <b>-${off}%</b>` : ''}</small>` : '';
   return `<div class="px"><b class="now">${main}</b>${orig ? `<small>${orig}</small>` : ''}${wasT}${mn ? `<small class="min">${mn}</small>` : ''}${extra}</div>`;
 };
-if (R && motion && !still) motion.animate(0, R, { duration: 1, ease: [.22, 1, .36, 1], onUpdate: v => $('rate').textContent = fmt(v) });
-else $('rate').textContent = R ? fmt(R) : 'Sin cotización';
+// Cotización y conversor: con el perfil en dólares, el dólar se compara con el guaraní.
+const [XSYM, XDEC] = CURS[cur === 'USD' ? 'PYG' : cur];
+const XR = cur === 'USD' ? fx.PYG || 0 : R;
+const xfmt = n => XSYM + ' ' + n.toLocaleString('es-PY', { minimumFractionDigits: XDEC, maximumFractionDigits: XDEC });
+if (XR && motion && !still) motion.animate(0, XR, { duration: 1, ease: [.22, 1, .36, 1], onUpdate: v => $('rate').textContent = xfmt(v) });
+else $('rate').textContent = XR ? xfmt(XR) : 'Sin cotización';
 $('fxBtn').title = since(fx.at);
-$('curSym').textContent = SYM;
+$('curSym').textContent = XSYM;
 $('fxBtn').onclick = () => {
   const open = $('fxBox').hidden;
   $('fxBox').hidden = !open;
   $('fxBtn').setAttribute('aria-expanded', open);
   if (open) { $('usd').focus(); motion?.animate('#fxBox', { opacity: [0, 1], y: [-6, 0] }, { duration: .25 }); }
 };
-$('usd').oninput = e => { const usd = Number(String(e.target.value).replace(',', '.')); if (!e.target.value || !Number.isFinite(usd)) { $('pyg').value = ''; return; } DEC ? ($('pyg').value = +(usd * R).toFixed(DEC)) : setMoney($('pyg'), usd * R); };
-$('pyg').toggleAttribute('data-money', !DEC);
-$('pyg').oninput = e => { const pyg = DEC ? Number(String(e.target.value).replace(',', '.')) : moneyOf(e.target.value); $('usd').value = pyg ? (pyg / R).toFixed(2) : ''; };
+$('usd').oninput = e => { const usd = Number(String(e.target.value).replace(',', '.')); if (!e.target.value || !Number.isFinite(usd)) { $('pyg').value = ''; return; } XDEC ? ($('pyg').value = +(usd * XR).toFixed(XDEC)) : setMoney($('pyg'), usd * XR); };
+$('pyg').toggleAttribute('data-money', !XDEC);
+$('pyg').oninput = e => { const pyg = XDEC ? Number(String(e.target.value).replace(',', '.')) : moneyOf(e.target.value); $('usd').value = pyg ? (pyg / XR).toFixed(2) : ''; };
 
 // Hoja de perfil: Steam, moneda y bancos
 $('curSel').innerHTML = Object.entries(CURS).map(([k, [s]]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${k} (${s})</option>`).join('');
+$('steamUser').value = profile.steam || '';
 const openProf = () => { $('steamUser').value = profile.steam || ''; drawBanks(); getPromos().then(drawBanks); $('prof').showModal(); };
 $('acctBtn').onclick = openProf;
 document.addEventListener('click', e => { if (e.target.closest('[data-prof]')) openProf(); });
 $('profHid').onclick = () => { $('prof').close(); $('hidBox').open = true; location.hash === '#asphalt' ? route() : location.hash = 'asphalt'; setTimeout(() => $('hidBox').scrollIntoView({ block: 'center' }), 50); };
 $('profClose').onclick = () => $('prof').close();
 $('prof').addEventListener('click', e => { if (e.target === $('prof')) $('prof').close(); });
-$('profSave').onclick = async () => {
+$('profSave').onclick = () => $('prof').close();
+// Steam y moneda se guardan solos al cambiarlos, como los bancos y los avisos; al cerrar se recarga para aplicarlos.
+let prefsTouched = false, prefsSaving = null;
+const savePrefs = () => {
+  if (!prefsTouched) return;
+  prefsTouched = false;
   const steam = $('steamUser').value.trim().replace(/^.*steamcommunity\.com\/(?:id|profiles)\/([^/?#]+).*$/i, '$1').replace(/\/$/, '');
-  const changed = steam !== profile.steam || $('curSel').value !== profile.cur;
+  if (steam === (profile.steam || '') && $('curSel').value === profile.cur) return;
   Object.assign(profile, { steam, cur: $('curSel').value });
-  await saveProfile(); $('prof').close();
-  if (changed) location.reload(); else toast('Guardado');
+  prefsSaving = Promise.resolve(prefsSaving).then(saveProfile);
+  toast('Guardado', { type: 'ok' });
 };
+['steamUser', 'curSel'].forEach(id => { $(id).addEventListener('input', () => { prefsTouched = true; }); $(id).addEventListener('change', savePrefs); });
+$('prof').addEventListener('close', async () => { savePrefs(); if (prefsSaving) { await prefsSaving; location.reload(); } });
 const drawLinks = () => $('links').innerHTML = profile.links.map((l, i) => `<div class="lk">${A(l.url, esc(l.name))}<button data-del="${i}" aria-label="Quitar ${esc(l.name)}">${icon('x')}</button></div>`).join('');
 $('links').onclick = e => { const i = e.target.closest('[data-del]')?.dataset.del; if (i != null) { profile.links.splice(i, 1); drawLinks(); saveProfile(); } };
 $('addLink').onsubmit = e => { e.preventDefault(); const name = e.target.name.value.trim(); profile.links.push({ name, url: e.target.url.value }); e.target.reset(); e.target.closest('details').open = false; drawLinks(); saveProfile(); toast('Agregaste ' + quoted(name)); };
@@ -709,11 +723,14 @@ const mall = t => malls.filter(m => m.set.has(norm(t))).map(m => m.name).join(',
 const recent = store.get('recent');
 redrawAll.push(() => lastQ && search(lastQ));
 const drawRecent = () => $('recent').innerHTML = recent.map(r => `<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('');
-const promoCard = p => `<article class="promo">
+// Promo de un banco que no está marcado en el perfil: se ve en gris y lo dice con palabras.
+const myBanks = () => profile.cards || [];
+const otherBank = bank => isMyBank(bank, myBanks()) ? '' : `<span class="no-card">Sin tarjeta ${esc(bank)}</span>`;
+const promoCard = p => `<article class="promo${otherBank(p.bankShort) && ' is-other'}">
     ${p.img ? `<span class="pimgw">${im(p.img, p.title, 'class="pimg"')}</span>` : `<span class="bank" style="background:${esc(p.bankColor || '#555')}">${esc(p.bankShort)}</span>`}
     <div class="pbody"><strong>${esc(p.title)}</strong>${mall(p.title) ? `<small class="mall">${esc(mall(p.title))}</small>` : ''}
       <small>${esc([p.img ? p.bankShort : '', p.when || (p.days || []).join(', '), p.installments ? `${p.installments} cuotas` : ''].filter(Boolean).join(' · ') || (p.category || '').replace(/^\W+/, ''))}</small>${p.cards ? `<small>${esc(p.cards.join(' · '))}</small>` : ''}
-</div>
+      ${otherBank(p.bankShort)}</div>
     <span class="pct">${p.discount_percent ? p.discount_percent + '%' : ''}</span>${hideBtn('p' + p.id, p.title)}
     <span class="src">${A(p.href || 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/#p=' + encodeURIComponent(p.id || ''), 'Bases ' + esc(p.bankShort))}${A('https://www.google.com/maps/search/' + encodeURIComponent(p.title + ' ' + (mall(p.title) || 'Paraguay')), icon('pin') + 'Mapa', 'map')}${A(window.yxApps?.url('compra', { lugar: p.title }, 'calculadora') || '#', icon('calc') + 'Calcular')}</span></article>`;
 let prod = {items:[], shop:'', q:''}, pendingProdFilters = null;
@@ -740,21 +757,22 @@ const drawStoreFollowButton = () => {
 const drawFollowedStores = () => {
   const list = activeFollows();
   $('storeFollowSection').hidden = !list.length;
-  $('storeFollowIntro').innerHTML = 'Avisa cuando un local tiene descuento o sale una promo con tu palabra clave. ' + alertHint();
+  $('storeFollowIntro').innerHTML = 'Avisa cuando un local tiene descuento o sale una promo con tu palabra clave' + (myBanks().length ? ', solo con tus bancos. ' : '. ') + alertHint();
   $('storeFollowCount').textContent = String(list.length);
   $('storeFollowList').innerHTML = list.map(item => {
-    const deals = Array.isArray(item.latestDeals) ? item.latestDeals : [];
+    const deals = myBanksFirst(Array.isArray(item.latestDeals) ? item.latestDeals : [], myBanks());
+    const others = deals.filter(deal => !isMyBank(deal.bankShort, myBanks())).length;
     const until = item.expiresAt
       ? 'hasta ' + new Date(item.expiresAt).toLocaleDateString('es-PY', { day:'numeric', month:'short', year:'numeric' })
       : 'sin vencimiento';
     const status = deals.length
-      ? deals.length + (deals.length === 1 ? ' promo vigente' : ' promos vigentes')
+      ? deals.length + (deals.length === 1 ? ' promo vigente' : ' promos vigentes') + (!others ? '' : others === deals.length ? ' de otros bancos' : ' (' + others + ' de otros bancos)')
       : item.lastCheckedAt
         ? 'Sin descuentos · ' + new Date(item.lastCheckedAt).toLocaleString('es-PY', { dateStyle:'short', timeStyle:'short' })
         : 'Sin revisar aún';
     const dealRows = deals.map(deal => {
       const detail = [deal.bankShort, ...(Array.isArray(deal.cards) ? deal.cards : []), deal.when || (Array.isArray(deal.days) ? deal.days.join(', ') : '')].filter(Boolean).join(' · ');
-      return '<div class="store-follow-deal"><div><b>' + esc(deal.title || item.name) + '</b><small>' + esc(detail || 'Descuento directo con tarjeta') + '</small></div><strong>' + esc(deal.discountPercent ? '-' + deal.discountPercent + '%' : deal.installments ? deal.installments + ' cuotas' : 'Promo') + '</strong>' + (deal.href ? A(deal.href, 'Bases') : '') + '</div>';
+      return '<div class="store-follow-deal' + (otherBank(deal.bankShort) && ' is-other') + '"><div><b>' + esc(deal.title || item.name) + '</b><small>' + esc(detail || 'Descuento directo con tarjeta') + '</small>' + otherBank(deal.bankShort) + '</div><strong>' + esc(deal.discountPercent ? '-' + deal.discountPercent + '%' : deal.installments ? deal.installments + ' cuotas' : 'Promo') + '</strong>' + (deal.href ? A(deal.href, 'Bases') : '') + '</div>';
     }).join('');
     return '<article class="store-follow-card"><div class="store-follow-top"><div><b>' + esc(item.name) + (item.kind === 'keyword' ? ' <span class="follow-kind">palabra clave</span>' : '') + '</b><small>' + esc(status) + ' · ' + esc(until) + '</small></div><button class="chip" type="button" data-store-unfollow="' + esc(item.id) + '">Quitar</button></div>' + (dealRows ? '<div class="store-follow-deals">' + dealRows + '</div>' : '') + '</article>';
   }).join('');
@@ -786,7 +804,7 @@ $('storeFollowAdd').onclick = async () => {
     notified: [],
   });
   // Lo vigente se ve ya; el aviso llega solo con promos nuevas (las de hoy quedan marcadas como vistas).
-  if (Array.isArray(promos)) profile.followedStores[0] = updateFollowedStore(profile.followedStores[0], promos).follow;
+  if (Array.isArray(promos)) profile.followedStores[0] = updateFollowedStore(profile.followedStores[0], promos, new Date(), myBanks()).follow;
   const synced = await saveProfile();
   drawFollowedStores();
   toast(synced ? 'Siguiendo ' + quoted(name) : sess ? 'No se pudo sincronizar; quedó en este navegador' : 'Siguiendo ' + quoted(name) + ' en este navegador');
@@ -813,7 +831,7 @@ const drawPromos = (keep = false) => {
   $('pMall').innerHTML = mallsIn.length ? ['', ...mallsIn].map(m => `<button class="chip" data-m="${esc(m)}" aria-pressed="${m === mallF}">${esc(m || 'Todos los shoppings')}<i>${m ? byType.filter(p => mall(p.title).includes(m)).length : byType.length}</i></button>`).join('') : '';
   if (mallF && !mallsIn.includes(mallF)) mallF = '';
   const list = byType.filter(p => !mallF || mall(p.title).includes(mallF));
-  const banks = [...new Set(list.map(p => p.bankShort))].sort();
+  const banks = [...new Set(list.map(p => p.bankShort))].sort((a, b) => isMyBank(b, myBanks()) - isMyBank(a, myBanks()) || a.localeCompare(b, 'es'));
   $('myBanks').innerHTML = list.length ? ['', ...banks].map(b => `<button class="chip" data-b="${esc(b)}" aria-pressed="${b === bankF}">${esc(b || 'Todos')}<i>${b ? list.filter(p => p.bankShort === b).length : list.length}</i></button>`).join('') : '';
   paged($('promos'), list.filter(p => !bankF || p.bankShort === bankF), promoCard, empty(`Sin promos para «${esc(lastQ)}». Probá con el nombre del banco o del shopping.`), 12, keep);
   syncURL();
@@ -857,6 +875,7 @@ $('profBanks').onclick = e => {
   const mine = new Set(profile.cards || []);
   mine.has(b) ? mine.delete(b) : mine.add(b);
   profile.cards = [...mine]; saveProfile(); drawBanks();
+  drawFollowedStores(); drawWishlist(); drawCinePromos(); if (prod.items.length) drawProd(true);
   if (lastQ) search(lastQ);
 };
 $('myBanks').onclick = e => {
@@ -957,7 +976,7 @@ const wishSnapshot = p => ({
   url: safeProductUrl(p.url),
   img: String(p.img || ''),
 });
-const wishPrice = n => pygS(Number(n) || 0);
+const wishPrice = n => pygCur(Number(n) || 0);
 const wishlistView = { search: '', filter: 'all', sort: 'recent' };
 const wishlistBusyIds = new Set();
 let wishlistRefreshingAll = false;
@@ -1021,9 +1040,9 @@ const wishCard = w => {
     : 'Faltan ' + wishPrice(currentPrice - targetPrice);
   const offers = Array.isArray(latest.offers) ? latest.offers : (Array.isArray(latest.sameProduct) ? latest.sameProduct : []);
   const offersMarkup = offers.length ? '<div class="wish-offers"><b>En otras tiendas</b>' + offers.slice(0,4).map((offer, i) => wishOffer(offer, currentPrice, w.id + '|' + i)).join('') + '</div>' : '';
-  const cardDeals = Array.isArray(promos) ? cardDealsForShop(promos, current.shop || w.shop) : (latest.cardDeals || []);
+  const cardDeals = Array.isArray(promos) ? cardDealsForShop(promos, current.shop || w.shop, myBanks()) : myBanksFirst(latest.cardDeals || [], myBanks());
   const cardMarkup = currentPrice && cardDeals.length ? '<div class="wish-offers"><b>Con tarjeta</b>' + cardDeals.map(d =>
-    '<div class="store-follow-deal"><div><b>' + wishPrice(Math.round(currentPrice * (100 - d.discountPercent) / 100)) + '</b><small>' + esc([d.bankShort, d.when || d.days.join(', ')].filter(Boolean).join(' · ')) + '</small></div><strong>-' + d.discountPercent + '%</strong>' + (d.href ? A(d.href, 'Bases') : '') + '</div>').join('') + '</div>' : '';
+    '<div class="store-follow-deal' + (otherBank(d.bankShort) && ' is-other') + '"><div><b>' + wishPrice(Math.round(currentPrice * (100 - d.discountPercent) / 100)) + '</b><small>' + esc([d.bankShort, d.when || d.days.join(', ')].filter(Boolean).join(' · ')) + '</small>' + otherBank(d.bankShort) + '</div><strong>-' + d.discountPercent + '%</strong>' + (d.href ? A(d.href, 'Bases') : '') + '</div>').join('') + '</div>' : '';
   const updated = latest.checkedAt ? 'Revisado ' + wishDate(latest.checkedAt) : '';
   const targetValue = targetPrice > 0 ? groupDigits(String(Math.round(targetPrice))) : '';
   const busy = wishlistBusyIds.has(String(w.id));
@@ -1035,7 +1054,7 @@ const wishCard = w => {
       '<span class="wish-card-state' + statusStyle + '">' + wishStateLabel(state) + '</span></div>' +
     '</div>' +
     '<div class="wish-pricing"><div><strong class="wish-current-price">' + wishPrice(currentPrice) + '</strong>' + (savedPrice && savedPrice !== currentPrice ? '<small>Antes: ' + wishPrice(savedPrice) + '</small>' : '') + '</div>' + deltaText + '</div>' +
-    '<div class="wish-target"><div class="wish-target-top"><b>Avisame si baja de</b>' + (targetNote ? '<small>' + esc(targetNote) + '</small>' : '') + '</div>' +
+    '<div class="wish-target"><div class="wish-target-top"><b>Avisame si baja de' + (cur === 'PYG' ? '' : ' (en ₲)') + '</b>' + (targetNote ? '<small>' + esc(targetNote) + '</small>' : '') + '</div>' +
       '<form class="wish-target-form" data-wish-target="' + esc(w.id) + '">' +
       '<input name="targetPrice" type="text" inputmode="numeric" data-money autocomplete="off" placeholder="Ej. 350.000" aria-label="Precio objetivo en guaraníes para ' + esc(w.name) + '" value="' + targetValue + '">' +
       '<button class="chip" type="submit">Guardar</button>' + (targetPrice ? '<button class="chip" type="button" data-wish-target-clear="' + esc(w.id) + '">Quitar</button>' : '') +
@@ -1151,11 +1170,13 @@ const shopDeals = shop => {
 };
 const cardDeal = p => {
   const deals = shopDeals(p.shop); if (!deals.length) return '';
-  const best = deals.filter(d => d.discount_percent > 0).sort((a, b) => b.discount_percent - a.discount_percent)[0];
+  // Si alguno es de mis bancos, solo esos; si no hay, el de otro banco en gris.
+  const own = deals.filter(d => isMyBank(d.bankShort, myBanks())), use = own.length ? own : deals;
+  const best = use.filter(d => d.discount_percent > 0).sort((a, b) => b.discount_percent - a.discount_percent)[0];
   const txt = best
-    ? `<b>${pygS(p.price * (1 - best.discount_percent / 100))}</b> con ${esc(best.bankShort)} −${best.discount_percent}%`
-    : `Cuotas con ${esc([...new Set(deals.map(d => d.bankShort))].slice(0, 3).join(', '))}`;
-  return `<button class="pdeal" type="button" data-deal="${esc(p.shop)}" title="Ver promos de ${esc(p.shop)}">${icon('card')}<span>${txt}</span></button>`;
+    ? `<b>${pygCur(p.price * (1 - best.discount_percent / 100))}</b> con ${esc(best.bankShort)} −${best.discount_percent}%`
+    : `Cuotas con ${esc([...new Set(use.map(d => d.bankShort))].slice(0, 3).join(', '))}`;
+  return `<button class="pdeal${own.length ? '' : ' is-other'}" type="button" data-deal="${esc(p.shop)}" title="Ver promos de ${esc(p.shop)}">${icon('card')}<span>${txt}${own.length ? '' : best ? otherBank(best.bankShort) : '<span class="no-card">No son tus bancos</span>'}</span></button>`;
 };
 // Enlace a Compra (calculadora) con el producto, precio y local ya cargados.
 const calcLink = (name, price, shop) => `<a class="chip icon-chip" href="${esc(window.yxApps?.url('compra', { producto: name, precio: price || '', lugar: shop || '' }, 'calculadora') || '#')}" target="_blank" rel="noopener" aria-label="Calcular ${esc(name)} en Compra" title="Calcular en Compra">${icon('calc')}</a>`;
@@ -1176,7 +1197,7 @@ const boughtRef = p => {
   if (!b) return '';
   const diff = p.price - b.price, cls = diff < 0 ? ' is-down' : diff > 0 ? ' is-up' : '';
   const href = window.yxApps?.url('compra', { buscar: b.name }, 'pedidos') || '#';
-  return '<a class="pbought' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc('Tu compra: ' + b.name) + '">Pagaste <b>' + pygS(b.price) + '</b>' + esc((b.shop ? ' en ' + b.shop : '') + (b.date ? ' · ' + b.date : '')) + '</a>';
+  return '<a class="pbought' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc('Tu compra: ' + b.name) + '">Pagaste <b>' + pygCur(b.price) + '</b>' + esc((b.shop ? ' en ' + b.shop : '') + (b.date ? ' · ' + b.date : '')) + '</a>';
 };
 const prodCard = p => {
   const off = offOf(p);
@@ -1260,7 +1281,7 @@ drawRecentProd();
 let priceLo = 0, priceHi = 0;
 const toPrice = v => Math.round(Math.exp(Math.log(priceLo) + (Math.log(priceHi) - Math.log(priceLo)) * v / 1000) / 1000) * 1000;
 const toPos = n => priceHi > priceLo ? Math.round(1000 * (Math.log(n) - Math.log(priceLo)) / (Math.log(priceHi) - Math.log(priceLo))) : 0;
-const shortGs = n => n >= 1e6 ? '₲ ' + (n / 1e6).toLocaleString('es-PY', { maximumFractionDigits: 1 }) + ' M' : '₲ ' + Math.round(n / 1e3).toLocaleString('es-PY') + ' mil';
+const shortGs = n => cur !== 'PYG' && R && fx.PYG ? SYM + ' ' + Math.round(n / fx.PYG * R).toLocaleString('es-PY') : n >= 1e6 ? '₲ ' + (n / 1e6).toLocaleString('es-PY', { maximumFractionDigits: 1 }) + ' M' : '₲ ' + Math.round(n / 1e3).toLocaleString('es-PY') + ' mil';
 const paintRange = () => {
   const a = +$('pMinR').value, b = +$('pMaxR').value;
   $('pRangeFill').style.left = a / 10 + '%'; $('pRangeFill').style.right = (100 - b / 10) + '%';
@@ -1417,7 +1438,7 @@ $('productWishlist').addEventListener('submit', async e => {
     }
     await saveProfile();
     drawWishlist();
-    toast('Te avisamos si ' + quoted(item.name) + ' baja de ' + wishPrice(value));
+    toast('Te avisamos si ' + quoted(item.name) + ' baja de ' + pygS(value));
   } catch (error) {
     delete item.targetPrice;
     delete item.targetAlertedFor;
@@ -1651,9 +1672,9 @@ const cinesUrl = m => 'https://yosoymitxel.github.io/cines.com.py/pelicula/' + c
 // Promos con tarjeta para ir al cine, desde PromoScraper.
 const drawCinePromos = async () => {
   await getPromos();
-  const list = (promos || []).filter(p => !p.expired && /\bcine/i.test(p.title)).sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0));
+  const list = (promos || []).filter(p => !p.expired && /\bcine/i.test(p.title)).sort((a, b) => isMyBank(b.bankShort, myBanks()) - isMyBank(a.bankShort, myBanks()) || (b.discount_percent || 0) - (a.discount_percent || 0));
   $('cinePromos').hidden = !list.length;
-  $('cinePromos').innerHTML = list.length ? '<h3>Con tarjeta</h3><div class="chips">' + list.slice(0, 8).map(p => `<a class="chip cine-deal" href="${esc(p.href || window.yxApps?.url('promos', { q: p.title }) || '#')}" target="_blank" rel="noopener">${p.discount_percent ? `<b>−${p.discount_percent}%</b>` : ''}${esc(p.title)}<i>${esc(p.bankShort)}${p.days?.length && !p.days.includes('Todos') ? ' · ' + esc(p.days.map(d => d.slice(0, 3)).join(' ')) : ''}</i></a>`).join('') + `<a class="chip" href="${esc(window.yxApps?.url('promos', { q: 'cine' }) || '#')}" target="_blank" rel="noopener">Ver todas${icon('link')}</a></div>` : '';
+  $('cinePromos').innerHTML = list.length ? '<h3>Con tarjeta</h3><div class="chips">' + list.slice(0, 8).map(p => `<a class="chip cine-deal${otherBank(p.bankShort) && ' is-other'}" href="${esc(p.href || window.yxApps?.url('promos', { q: p.title }) || '#')}" target="_blank" rel="noopener">${p.discount_percent ? `<b>−${p.discount_percent}%</b>` : ''}${esc(p.title)}<i>${esc(p.bankShort)}${p.days?.length && !p.days.includes('Todos') ? ' · ' + esc(p.days.map(d => d.slice(0, 3)).join(' ')) : ''}</i>${otherBank(p.bankShort)}</a>`).join('') + `<a class="chip" href="${esc(window.yxApps?.url('promos', { q: 'cine' }) || '#')}" target="_blank" rel="noopener">Ver todas${icon('link')}</a></div>` : '';
 };
 drawCinePromos();
 const drawCine = () => {

@@ -794,3 +794,12 @@ a.chip { gap: 6px; }
 .pshop .via { font-size: 11px; opacity: .8; }
 .follow-kind { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--ac-c); color: var(--ac-onc); font-size: 11px; font-weight: 600; vertical-align: 2px; }
 .strict-links { display: inline-flex; align-items: center; gap: 14px; }
+
+/* Promo de un banco que no está en el perfil: gris, con la etiqueta escrita */
+.no-card { display: inline-block; width: fit-content; margin-top: 4px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--mut); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.is-other, .is-other:hover { background: transparent; }
+.is-other strong, .is-other b, .is-other .pct, .is-other.store-follow-deal strong { color: var(--mut); }
+.is-other .pimgw, .is-other .bank { filter: grayscale(1); opacity: .65; }
+.pdeal.is-other { border: 1px solid var(--line); color: var(--mut); }
+.pdeal .no-card { display: block; border: 0; padding: 0; margin-top: 1px; }
+.cine-deal .no-card { margin: 0 0 0 8px; }

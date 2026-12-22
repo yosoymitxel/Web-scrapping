@@ -2,7 +2,7 @@
 import webpush from 'npm:web-push@3.6.7';
 import { findWishlistMatch, safeProductUrl } from './product-matching.mjs';
 import { analyzeWishlistPrice, findComparableOffers, targetPriceState } from './wishlist-tracking.mjs';
-import { updateFollowedStore, cardDealsForShop } from './store-follow.mjs';
+import { updateFollowedStore, cardDealsForShop, isMyBank, mergeNotifyResults } from './store-follow.mjs';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -108,6 +108,21 @@ Deno.serve(async req => {
     }
   }
 
+  const hiddenByUser = new Map<string, Set<string>>([...profileByUser].map(([id, d]) => [id, new Set<string>(d?.hidden || [])]));
+  const visiblePromos = (userId: string) => Array.isArray(promos)
+    ? promos.filter((p: any) => !hiddenByUser.get(userId)?.has('p' + p.id)) : [];
+
+  // Pone al día los deseados de Steam mientras se revisan los precios (la función usa su caché si tiene menos de 3 h).
+  // Si tarda más de 90 s se sigue con lo guardado; la otra función termina sola y queda para la próxima.
+  const steamUsers = new Set([...profileByUser]
+    .filter(([id, d]) => d?.steam && (subscriptionsByUser.get(id) || []).length)
+    .map(([, d]) => String(d.steam)));
+  const steamReady = Promise.race([
+    Promise.all([...steamUsers].map(u => fetch(`${URL_}/functions/v1/steam-wishlist?user=${encodeURIComponent(u)}`)
+      .then(r => r.body?.cancel()).catch(e => console.error('steam refresh', e?.message || e)))),
+    new Promise(resolve => setTimeout(resolve, 90e3)),
+  ]);
+
   // Prioriza los registros más antiguos: las búsquedas se rotan y todos los productos terminan revisándose.
   const querySet = new Set<string>();
   for (const row of wishlistRows) {
@@ -148,6 +163,7 @@ Deno.serve(async req => {
       const foundRaw = matchProduct(result.items, item);
       if (foundRaw && Number(foundRaw.price) > 0) {
         const found = productSnapshot(foundRaw);
+        const myBanks = profileByUser.get(row.user_id)?.cards || [];
         const priceState = analyzeWishlistPrice(item, found, checkedAt);
         const targetState = targetPriceState(item, found.price);
         const offers = findComparableOffers(result.items, found, 4).map(productSnapshot);
@@ -162,11 +178,11 @@ Deno.serve(async req => {
           missing: false,
           error: '',
           change: priceState.change,
-          cardDeals: cardDealsForShop(promos, found.shop),
+          cardDeals: cardDealsForShop(visiblePromos(row.user_id), found.shop, myBanks),
         };
         // Aviso una vez por promo de tarjeta nueva en la tienda del producto.
         const seen = new Set(Array.isArray(item.cardNotified) ? item.cardNotified : []);
-        const fresh = item.latest.cardDeals.filter((d: any) => !seen.has(d.fingerprint));
+        const fresh = item.latest.cardDeals.filter((d: any) => isMyBank(d.bankShort, myBanks) && !seen.has(d.fingerprint));
         if (fresh.length) {
           const d = fresh[0];
           const list = cardAlerts.get(row.user_id) || [];
@@ -217,6 +233,7 @@ Deno.serve(async req => {
     updatedItems++;
   }
 
+  await steamReady;
   let sent = 0;
   let users = 0;
   for (const [userId, data] of profileByUser) {
@@ -232,7 +249,7 @@ Deno.serve(async req => {
     if (Array.isArray(promos)) {
       const followed = Array.isArray(data.followedStores) ? data.followedStores : [];
       for (let i = 0; i < followed.length; i++) {
-        const result = updateFollowedStore(followed[i], promos, checkedAt);
+        const result = updateFollowedStore(followed[i], visiblePromos(userId), checkedAt, data.cards);
         followed[i] = result.follow;
         if (result.newPromotions.length) {
           storeAlerts.push({ name: String(result.follow.name || 'Local seguido'), promos: result.newPromotions });
@@ -250,15 +267,16 @@ Deno.serve(async req => {
     const wishedNames = new Set(steamGames.map(g => norm(g.name)));
     const wishedIds = new Set(steamGames.map(g => g.id));
     const used = new Set(data.used || []);
+    const hidden = hiddenByUser.get(userId) || new Set<string>();
     const groups: Record<string, { k: string; t: string }[]> = {
-      free: (free.items || []).map((g: any) => ({ k: 'f' + g.url, t: g.title })),
+      free: (free.items || []).filter((g: any) => !hidden.has('f' + g.url)).map((g: any) => ({ k: 'f' + g.url, t: g.title })),
       asphalt: (asphalt.codes || []).filter((c: any) => !used.has(c.code)).map((c: any) => ({ k: 'a' + c.code, t: c.code })),
       watch: (watch.items || []).filter((w: any) => w.off).map((w: any) => ({ k: 'w' + w.name + w.off, t: `${w.name} -${w.off}%` })),
-      sale: steamGames.filter(g => g.off || (g.best && g.usd != null && g.best.usd < g.usd))
+      sale: steamGames.filter(g => !hidden.has('g' + g.id) && (g.off || (g.best && g.usd != null && g.best.usd < g.usd)))
         .map(g => ({ k: 'g' + g.id + (g.off || 'x'), t: g.off ? `${g.name} -${g.off}%` : `${g.name} en ${g.best.store}` })),
-      bundles: (humble.items || []).filter((b: any) => (b.games || []).some((x: any) => wishedNames.has(norm(typeof x === 'string' ? x : x.n))))
+      bundles: (humble.items || []).filter((b: any) => !hidden.has('b' + b.url) && (b.games || []).some((x: any) => wishedNames.has(norm(typeof x === 'string' ? x : x.n))))
         .map((b: any) => ({ k: 'b' + b.url, t: String(b.name).replace(/\s*\|.*$/, '') })),
-      playtest: (playtest.items || []).filter((x: any) => wishedIds.has(x.id)).map((x: any) => ({ k: 't' + x.id, t: x.name })),
+      playtest: (playtest.items || []).filter((x: any) => !hidden.has('t' + x.id) && wishedIds.has(x.id)).map((x: any) => ({ k: 't' + x.id, t: x.name })),
     };
     const titles: Record<string, string> = {
       free: 'Juegos gratis', asphalt: 'Códigos de Asphalt', watch: 'Ofertas vigiladas',
@@ -328,11 +346,12 @@ Deno.serve(async req => {
       for (const sub of userSubs) if (await pushPayload(sub.subscription, payload, sub.endpoint)) sent++;
     }
 
-    // Mantiene categorías y avisos históricos; nunca guarda las suscripciones aquí.
-    delete data.push;
+    // Relee el perfil y guarda solo lo propio del aviso, para no pisar un ajuste cambiado durante la revisión.
+    const [current] = await rows('panel_profiles?user_id=eq.' + encodeURIComponent(userId) + '&select=data');
+    if (!current) continue;
     await db('panel_profiles?user_id=eq.' + encodeURIComponent(userId), {
       method: 'PATCH',
-      body: JSON.stringify({ data }),
+      body: JSON.stringify({ data: mergeNotifyResults(current.data, data) }),
     });
   }
 

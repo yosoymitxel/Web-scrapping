@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  cardDealsForShop,
+  isMyBank,
+  mergeNotifyResults,
   matchesFollowedKeyword,
   isDirectDiscount,
   isFollowExpired,
@@ -101,4 +104,38 @@ test('un local seguido vence a la hora exacta de su fecha; sin fecha no vence', 
   assert.equal(isFollowExpired(follow, new Date('2026-12-20T18:55:19.362Z')), false);
   assert.equal(isFollowExpired(follow, new Date('2026-12-20T18:55:19.363Z')), true);
   assert.equal(isFollowExpired({ name: 'Nissei', expiresAt: null }), false);
+});
+
+const naranja = [
+  { id: 'itau', title: 'Tienda Naranja', discount_percent: 25, bankShort: 'Itaú' },
+  { id: 'gnb', title: 'Tienda Naranja', discount_percent: 10, bankShort: 'GNB' },
+];
+
+test('avisa solo de los bancos marcados y deja las de otros bancos al final, sin darlas por vistas', () => {
+  const first = updateFollowedStore({ name: 'Tienda Naranja' }, naranja, new Date(), ['BASA', 'GNB']);
+  assert.deepEqual(first.newPromotions.map(p => p.bankShort), ['GNB']);
+  assert.deepEqual(first.follow.latestDeals.map(p => p.bankShort), ['GNB', 'Itaú']);
+  assert.equal(updateFollowedStore(first.follow, naranja, new Date(), ['GNB']).newPromotions.length, 0);
+  // Marca Itaú después: recién ahí avisa.
+  assert.deepEqual(updateFollowedStore(first.follow, naranja, new Date(), ['GNB', 'Itau']).newPromotions.map(p => p.bankShort), ['Itaú']);
+});
+
+test('sin bancos marcados valen todos', () => {
+  assert.equal(isMyBank('Itaú', []), true);
+  assert.equal(isMyBank('Itaú', undefined), true);
+  assert.equal(updateFollowedStore({ name: 'Tienda Naranja' }, naranja).newPromotions.length, 2);
+});
+
+test('la mejor promo de mis bancos va antes que una mayor de otro banco', () => {
+  assert.deepEqual(cardDealsForShop(naranja, 'Tienda Naranja', ['GNB']).map(p => p.bankShort), ['GNB', 'Itaú']);
+  assert.deepEqual(cardDealsForShop(naranja, 'Tienda Naranja').map(p => p.bankShort), ['Itaú', 'GNB']);
+});
+
+test('guardar el resultado del aviso no pisa ajustes ni locales cambiados mientras tanto', () => {
+  const current = { cards: ['GNB'], notify: { stores: false }, push: { endpoint: 'x' }, notified: ['a'],
+    followedStores: [{ id: '2', name: 'Nuevo' }, { id: '1', name: 'Nissei', expiresAt: null }] };
+  const results = { cards: [], notify: { stores: true }, notified: ['a', 'b'],
+    followedStores: [{ id: '1', name: 'Nissei', expiresAt: '2026-01-01', lastCheckedAt: 't', latestDeals: [1], notified: ['n'] }, { id: '3', name: 'Quitado' }] };
+  assert.deepEqual(mergeNotifyResults(current, results), { cards: ['GNB'], notify: { stores: false }, notified: ['a', 'b'],
+    followedStores: [{ id: '2', name: 'Nuevo' }, { id: '1', name: 'Nissei', expiresAt: null, lastCheckedAt: 't', latestDeals: [1], notified: ['n'] }] });
 });
