@@ -70,10 +70,11 @@ const snapshot = promotion => ({
   href: /^https:\/\//i.test(String(promotion?.href || '')) ? String(promotion.href) : '',
 });
 
+export const isFollowExpired = (follow, now = Date.now()) => !!follow?.expiresAt && Date.parse(follow.expiresAt) <= +now;
+
 export const updateFollowedStore = (follow, promotions, now = new Date()) => {
   const date = now instanceof Date ? now : new Date(now);
-  const nowMs = date.getTime();
-  const expired = !!follow?.expiresAt && Date.parse(follow.expiresAt) <= nowMs;
+  const expired = isFollowExpired(follow, date);
   const matches = expired || !Array.isArray(promotions)
     ? []
     : promotions.filter(promotion => follow?.kind === 'keyword'

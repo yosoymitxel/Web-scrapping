@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   matchesFollowedKeyword,
   isDirectDiscount,
+  isFollowExpired,
   matchesFollowedStore,
   storePromotionFingerprint,
   updateFollowedStore,
@@ -93,4 +94,11 @@ test('seguir palabra clave: palabras enteras en título, categoría o descripci�
   const r = updateFollowedStore(follow, [{ id: 1, title: 'Netflix', category: 'Streaming', installments: 3 }, { id: 2, title: 'Nissei', discount_percent: 20 }]);
   assert.equal(r.newPromotions.length, 1);
   assert.equal(r.newPromotions[0].title, 'Netflix');
+});
+
+test('un local seguido vence a la hora exacta de su fecha; sin fecha no vence', () => {
+  const follow = { name: 'Nissei', expiresAt: '2026-12-20T18:55:19.363Z' };
+  assert.equal(isFollowExpired(follow, new Date('2026-12-20T18:55:19.362Z')), false);
+  assert.equal(isFollowExpired(follow, new Date('2026-12-20T18:55:19.363Z')), true);
+  assert.equal(isFollowExpired({ name: 'Nissei', expiresAt: null }), false);
 });

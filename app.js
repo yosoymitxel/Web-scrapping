@@ -3,7 +3,7 @@ import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
-import { updateFollowedStore, cardDealsForShop } from './supabase/functions/notify/store-follow.mjs?v=20261211-1';
+import { updateFollowedStore, isFollowExpired, cardDealsForShop } from './supabase/functions/notify/store-follow.mjs?v=20261222-1';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -14,6 +14,12 @@ const reveal = (sel, root = document) => {
   if (!motion || still) return;
   const els = root.querySelectorAll(sel);
   if (els.length) motion.animate(els, { opacity: [0, 1], y: [14, 0] }, { duration: .5, delay: motion.stagger(.035, { startDelay: .05 }), ease: [.22, 1, .36, 1] });
+};
+// Con reloj propio: la animación de motion 11 no tiene `.finished`, y así la tarjeta se saca siempre.
+const fadeOut = card => {
+  if (!motion || still) return;
+  motion.animate(card, { opacity: 0, scale: .96 }, { duration: .18 });
+  return new Promise(done => setTimeout(done, 180));
 };
 
 const $ = id => document.getElementById(id);
@@ -524,13 +530,22 @@ const drawHidden = () => {
 const unhide = ks => { ks.forEach(k => { hidden.delete(k); delete profile.hnames[k]; }); profile.hidden = [...hidden]; saveProfile(); drawHidden(); redrawAll.forEach(f => f()); };
 $('hidList').onclick = e => { const k = e.target.dataset.show; if (k) unhide([k]); };
 $('hidAll').onclick = () => { unhide([...hidden]); toast('Todo visible'); };
-document.addEventListener('click', e => {
+// Saca la tarjeta y rellena el lugar: las listas paginadas traen la siguiente; una fila que quedó vacía muestra su aviso.
+const dropCard = card => {
+  const box = card.parentElement; if (!box) return;
+  card.remove();
+  if (box.id === 'wl') drawWl(true);
+  else if (box.id === 'promos') drawPromos(true);
+  else if (!box.children.length) { drawFree(); drawRails(); }
+};
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-hide]'); if (!b) return;
   e.preventDefault(); const k = b.dataset.hide;
   hidden.add(k); profile.hidden = [...hidden]; profile.hnames[k] = b.dataset.name || ''; saveProfile();
-  const card = b.closest('article');
-  if (card && motion && !still) motion.animate(card, { opacity: 0, scale: .96 }, { duration: .18 }).finished.then(() => card.remove()); else card?.remove();
   drawHidden(); toast('Oculto', { type: 'info', action: { label: 'Deshacer', fn: () => unhide([k]) } });
+  const card = b.closest('article'); if (!card) return;
+  await fadeOut(card);
+  dropCard(card);
 });
 const hideBtn = (k, n = '') => `<button class="hide" data-hide="${esc(k)}" data-name="${esc(n)}" aria-label="Ocultar ${esc(n)}">${icon('x')}</button>`;
 drawHidden();
@@ -586,12 +601,12 @@ const card = g => {
       <div class="go game-store-links" aria-label="Tiendas para ${esc(g.name)}">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${gameStoreLinks(g).map(link => fav(link.url, link.domain, `${link.name}: ${g.name}`)).join('')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>
     </div></article>`;
 };
-const drawWl = () => {
+const drawWl = (keep = false) => {
   const q = $('wlq').value.trim().toLowerCase(), sale = $('wlSale').getAttribute('aria-pressed') === 'true';
   const list = games.filter(g => !hidden.has('g' + g.id) && g.name.toLowerCase().includes(q) && (!sale || g.off || (g.best && g.best.usd < g.usd)));
-  paged($('wl'), list, card, empty(games.length ? 'Ninguno coincide.' : wlMsg));
+  paged($('wl'), list, card, empty(games.length ? 'Ninguno coincide.' : wlMsg), 12, keep);
 };
-$('wlq').oninput = drawWl;
+$('wlq').oninput = () => drawWl();
 $('wlSale').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); drawWl(); reveal('#wl .game'); };
 redrawAll.push(() => drawWl());
 drawWl();
@@ -704,7 +719,9 @@ let lastQ = '', hits = [], bankF = '', typeF = 'desc', mallF = '', lastStoreName
 
 profile.followedStores = Array.isArray(profile.followedStores) ? profile.followedStores : [];
 const normalizeStore = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const followedStoreFor = name => profile.followedStores.find(item => normalizeStore(item.name) === normalizeStore(name));
+// Los vencidos quedan guardados pero no se muestran ni cuentan: el local se puede volver a seguir.
+const activeFollows = () => profile.followedStores.filter(item => !isFollowExpired(item));
+const followedStoreFor = name => activeFollows().find(item => normalizeStore(item.name) === normalizeStore(name));
 // Lo que se sigue desde la búsqueda: el local exacto si coincide; si no, la palabra buscada (aviso por palabra clave).
 const followTarget = () => lastStoreName ? { name: lastStoreName, kind: 'store' } : lastQ ? { name: lastQ, kind: 'keyword' } : null;
 const drawStoreFollowButton = () => {
@@ -719,23 +736,20 @@ const drawStoreFollowButton = () => {
   $('storeFollowAdd').setAttribute('aria-pressed', String(!!followed));
 };
 const drawFollowedStores = () => {
-  const list = profile.followedStores;
+  const list = activeFollows();
   $('storeFollowSection').hidden = !list.length;
   $('storeFollowIntro').innerHTML = 'Avisa cuando un local tiene descuento o sale una promo con tu palabra clave. ' + alertHint();
   $('storeFollowCount').textContent = String(list.length);
   $('storeFollowList').innerHTML = list.map(item => {
-    const expired = !!item.expiresAt && Date.parse(item.expiresAt) <= Date.now();
-    const deals = expired ? [] : (Array.isArray(item.latestDeals) ? item.latestDeals : []);
+    const deals = Array.isArray(item.latestDeals) ? item.latestDeals : [];
     const until = item.expiresAt
       ? 'hasta ' + new Date(item.expiresAt).toLocaleDateString('es-PY', { day:'numeric', month:'short', year:'numeric' })
       : 'sin vencimiento';
-    const status = expired
-      ? 'Vencido'
-      : deals.length
-        ? deals.length + (deals.length === 1 ? ' promo vigente' : ' promos vigentes')
-        : item.lastCheckedAt
-          ? 'Sin descuentos · ' + new Date(item.lastCheckedAt).toLocaleString('es-PY', { dateStyle:'short', timeStyle:'short' })
-          : 'Sin revisar aún';
+    const status = deals.length
+      ? deals.length + (deals.length === 1 ? ' promo vigente' : ' promos vigentes')
+      : item.lastCheckedAt
+        ? 'Sin descuentos · ' + new Date(item.lastCheckedAt).toLocaleString('es-PY', { dateStyle:'short', timeStyle:'short' })
+        : 'Sin revisar aún';
     const dealRows = deals.map(deal => {
       const detail = [deal.bankShort, ...(Array.isArray(deal.cards) ? deal.cards : []), deal.when || (Array.isArray(deal.days) ? deal.days.join(', ') : '')].filter(Boolean).join(' · ');
       return '<div class="store-follow-deal"><div><b>' + esc(deal.title || item.name) + '</b><small>' + esc(detail || 'Descuento directo con tarjeta') + '</small></div><strong>' + esc(deal.discountPercent ? '-' + deal.discountPercent + '%' : deal.installments ? deal.installments + ' cuotas' : 'Promo') + '</strong>' + (deal.href ? A(deal.href, 'Bases') : '') + '</div>';
@@ -755,9 +769,10 @@ $('storeFollowAdd').onclick = async () => {
     drawFollowedStores();
     return toast('Dejaste de seguir «' + name + '»', { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(followed); await saveProfile(); drawFollowedStores(); } } });
   }
-  if (profile.followedStores.length >= 50) return toast('Llegaste al límite de 50 locales seguidos.');
+  if (activeFollows().length >= 50) return toast('Llegaste al límite de 50 locales seguidos.');
   const days = Number($('storeFollowDuration').value);
   const now = new Date();
+  profile.followedStores = profile.followedStores.filter(item => normalizeStore(item.name) !== normalizeStore(name)); // el vencido del mismo local se renueva
   profile.followedStores.unshift({
     id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2),
     name,
@@ -787,7 +802,7 @@ drawFollowedStores();
 
 const kind = p => p.discount_percent ? 'desc' : p.installments ? 'cuotas' : 'otro';
 // Chips de banco: filtro con contador sobre los resultados de la búsqueda
-const drawPromos = () => {
+const drawPromos = (keep = false) => {
   const all = hits.filter(p => !hidden.has('p' + p.id));
   const types = [['desc', 'Descuento'], ['cuotas', 'Cuotas'], ['', 'Todo']];
   $('pType').innerHTML = all.length ? types.map(([v, l]) => `<button class="chip" data-t="${v}" aria-pressed="${v === typeF}">${l}<i>${v ? all.filter(p => kind(p) === v).length : all.length}</i></button>`).join('') : '';
@@ -798,7 +813,7 @@ const drawPromos = () => {
   const list = byType.filter(p => !mallF || mall(p.title).includes(mallF));
   const banks = [...new Set(list.map(p => p.bankShort))].sort();
   $('myBanks').innerHTML = list.length ? ['', ...banks].map(b => `<button class="chip" data-b="${esc(b)}" aria-pressed="${b === bankF}">${esc(b || 'Todos')}<i>${b ? list.filter(p => p.bankShort === b).length : list.length}</i></button>`).join('') : '';
-  paged($('promos'), list.filter(p => !bankF || p.bankShort === bankF), promoCard, empty(`Sin promos para «${esc(lastQ)}». Probá con el nombre del banco o del shopping.`));
+  paged($('promos'), list.filter(p => !bankF || p.bankShort === bankF), promoCard, empty(`Sin promos para «${esc(lastQ)}». Probá con el nombre del banco o del shopping.`), 12, keep);
   syncURL();
 };
 urlState.tarjetas = () => buyArea === 'stores'
@@ -1446,7 +1461,7 @@ $('productWishlist').addEventListener('click', async e => {
   }
   const removed = profile.productWishlist.find(w => String(w.id) === String(button.dataset.wishRemove));
   const card = button.closest('.wish-card');
-  if (card && motion && !still) await motion.animate(card, { opacity: 0, scale: .97 }, { duration: .18 }).finished;
+  if (card) await fadeOut(card);
   profile.productWishlist = profile.productWishlist.filter(w => w !== removed);
   await saveProfile();
   drawWishlist();
