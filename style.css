@@ -427,6 +427,7 @@ a.chip { gap: 6px; }
 #buy-stores .card-hero, #buy-products .card-hero { margin-top:0; }
 #buy-stores .store-follow-section { margin-top:28px; }
 #buy-stores .store-follow-section .row-head { margin-bottom:12px; }
+.store-follow-intro { margin-bottom: 20px; line-height: 1.5; }
 
 /* Wishlist: seguimiento, comparaciones y objetivos de precio */
 .btn:disabled, .chip:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
@@ -537,6 +538,7 @@ a.chip { gap: 6px; }
 }
 .store-follow-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .store-follow-controls[hidden] { display: none; }
+.store-follow-card { display: grid; }
 .store-follow-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .store-follow-top > div { display: grid; gap: 4px; min-width: 0; }
 .store-follow-top b { overflow-wrap: anywhere; }
@@ -621,7 +623,7 @@ a.chip { gap: 6px; }
 .toast > .ic { width: 18px; height: 18px; flex: none; }
 .toast.ok > .ic { color: var(--green-c); }
 .toast.error { background: var(--red-c); color: var(--red-onc); }
-.toast span { flex: 1; min-width: 0; padding: 7px 0; }
+.toast span { flex: 1; min-width: 0; padding: 7px 0; overflow-wrap: anywhere; }
 .toast button { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--blue-c); font-weight: 600; }
 .toast.error button { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .toast button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }

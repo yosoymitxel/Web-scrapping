@@ -116,6 +116,8 @@ const toast = (msg, { type, action, ms } = {}) => {
   t.onmouseenter = () => clearTimeout(timer);
   t.onmouseleave = () => { timer = setTimeout(close, 1800); };
 };
+// Nombre de lo que se tocó, para los avisos: corto, así entra en el celular.
+const quoted = name => { const t = String(name || '').trim(); return '«' + (t.length > 45 ? t.slice(0, 44).replace(/\s+\S*$/, '') + '…' : t) + '»'; };
 const errBox = (msg, retry) => `<div class="empty err"><span>${msg}</span>${retry ? `<button class="btn sm ghost" type="button" data-retry="${retry}">Reintentar</button>` : ''}</div>`;
 
 const [as, fx, fr, hb, pt, cn, sh] = await Promise.all(['asphalt', 'fx', 'free', 'humble', 'playtest', 'cines', 'shoppings'].map(load));
@@ -479,7 +481,7 @@ $('profSave').onclick = async () => {
 };
 const drawLinks = () => $('links').innerHTML = profile.links.map((l, i) => `<div class="lk">${A(l.url, esc(l.name))}<button data-del="${i}" aria-label="Quitar ${esc(l.name)}">${icon('x')}</button></div>`).join('');
 $('links').onclick = e => { const i = e.target.closest('[data-del]')?.dataset.del; if (i != null) { profile.links.splice(i, 1); drawLinks(); saveProfile(); } };
-$('addLink').onsubmit = e => { e.preventDefault(); profile.links.push({ name: e.target.name.value.trim(), url: e.target.url.value }); e.target.reset(); e.target.closest('details').open = false; drawLinks(); saveProfile(); toast('Enlace agregado'); };
+$('addLink').onsubmit = e => { e.preventDefault(); const name = e.target.name.value.trim(); profile.links.push({ name, url: e.target.url.value }); e.target.reset(); e.target.closest('details').open = false; drawLinks(); saveProfile(); toast('Agregaste ' + quoted(name)); };
 drawLinks();
 
 const used = new Set([...store.get('used'), ...(profile.used || [])]);
@@ -542,7 +544,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-hide]'); if (!b) return;
   e.preventDefault(); const k = b.dataset.hide;
   hidden.add(k); profile.hidden = [...hidden]; profile.hnames[k] = b.dataset.name || ''; saveProfile();
-  drawHidden(); toast('Oculto', { type: 'info', action: { label: 'Deshacer', fn: () => unhide([k]) } });
+  drawHidden(); toast(b.dataset.name ? 'Ocultaste ' + quoted(b.dataset.name) : 'Oculto', { type: 'info', action: { label: 'Deshacer', fn: () => unhide([k]) } });
   const card = b.closest('article'); if (!card) return;
   await fadeOut(card);
   dropCard(card);
@@ -767,7 +769,7 @@ $('storeFollowAdd').onclick = async () => {
     profile.followedStores = profile.followedStores.filter(item => item !== followed);
     await saveProfile();
     drawFollowedStores();
-    return toast('Dejaste de seguir «' + name + '»', { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(followed); await saveProfile(); drawFollowedStores(); } } });
+    return toast('Dejaste de seguir ' + quoted(name), { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(followed); await saveProfile(); drawFollowedStores(); } } });
   }
   if (activeFollows().length >= 50) return toast('Llegaste al límite de 50 locales seguidos.');
   const days = Number($('storeFollowDuration').value);
@@ -787,7 +789,7 @@ $('storeFollowAdd').onclick = async () => {
   if (Array.isArray(promos)) profile.followedStores[0] = updateFollowedStore(profile.followedStores[0], promos).follow;
   const synced = await saveProfile();
   drawFollowedStores();
-  toast(synced ? 'Siguiendo «' + name + '»' : sess ? 'No se pudo sincronizar; quedó en este navegador' : 'Siguiendo «' + name + '» en este navegador');
+  toast(synced ? 'Siguiendo ' + quoted(name) : sess ? 'No se pudo sincronizar; quedó en este navegador' : 'Siguiendo ' + quoted(name) + ' en este navegador');
 };
 $('storeFollowList').onclick = async event => {
   const id = event.target.closest('[data-store-unfollow]')?.dataset.storeUnfollow;
@@ -796,7 +798,7 @@ $('storeFollowList').onclick = async event => {
   profile.followedStores = profile.followedStores.filter(item => item.id !== id);
   await saveProfile();
   drawFollowedStores();
-  toast('Quitado', { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(gone); await saveProfile(); drawFollowedStores(); } } });
+  toast('Dejaste de seguir ' + quoted(gone?.name), { type: 'info', action: { label: 'Deshacer', fn: async () => { profile.followedStores.unshift(gone); await saveProfile(); drawFollowedStores(); } } });
 };
 drawFollowedStores();
 
@@ -1134,7 +1136,7 @@ const addProductToWishlist = async (p, fromQuery) => {
     if (sess && !synced) throw new Error('La sesión expiró. Volvé a iniciar sesión.');
     await saveProfile();
     drawWishlist();
-    toast('Siguiendo el precio', { action: { label: 'Ver', fn: () => $('wishSection').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) } });
+    toast('Siguiendo el precio de ' + quoted(item.name), { action: { label: 'Ver', fn: () => $('wishSection').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) } });
   } catch (e) {
     drawWishlist('No se pudo sincronizar: ' + String(e?.message || e));
     toast('No se pudo sincronizar; quedó en este navegador');
@@ -1354,7 +1356,8 @@ const refreshProductWishlist = async targetIds => {
     finalMessage = updated + ' revisado' + (updated === 1 ? '' : 's') +
       (missing ? ' · ' + missing + ' no encontrado' + (missing === 1 ? '' : 's') : '') +
       (failed ? ' · ' + failed + ' con error' : '');
-    toast(finalMessage, { type: failed ? 'error' : 'ok' });
+    const only = selected && items.length === 1 ? quoted(items[0].name) + ': ' + (failed ? 'con error' : missing ? 'no encontrado' : 'revisado') : '';
+    toast(only || finalMessage, { type: failed ? 'error' : 'ok' });
   } catch (error) {
     finalMessage = 'No se pudo revisar: ' + String(error?.message || error);
     toast(finalMessage);
@@ -1414,7 +1417,7 @@ $('productWishlist').addEventListener('submit', async e => {
     }
     await saveProfile();
     drawWishlist();
-    toast('Te avisamos si baja de ' + wishPrice(value));
+    toast('Te avisamos si ' + quoted(item.name) + ' baja de ' + wishPrice(value));
   } catch (error) {
     delete item.targetPrice;
     delete item.targetAlertedFor;
@@ -1441,7 +1444,7 @@ $('productWishlist').addEventListener('click', async e => {
       }
       await saveProfile();
       drawWishlist();
-      toast('Objetivo quitado', { type: 'info' });
+      toast('Quitaste el objetivo de ' + quoted(item.name), { type: 'info' });
     } catch (error) {
       Object.assign(item,previous);
       drawWishlist();
@@ -1466,7 +1469,7 @@ $('productWishlist').addEventListener('click', async e => {
   await saveProfile();
   drawWishlist();
   drawProd(true);
-  toast('Quitado del seguimiento', { type: 'info', action: { label: 'Deshacer', fn: async () => {
+  toast('Dejaste de seguir ' + quoted(removed?.name), { type: 'info', action: { label: 'Deshacer', fn: async () => {
     profile.productWishlist.unshift(removed);
     try { if (sess) await persistWishlistItem(removed); } catch {}
     await saveProfile(); drawWishlist(); drawProd(true);
