@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-24T17:26:38.324Z",
+ "checkedAt": "2026-12-25T17:23:53.408Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -73,7 +73,7 @@
   },
   "Unicentro": {
    "status": "ok",
-   "detail": "175 productos",
+   "detail": "133 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Universo": {
@@ -108,7 +108,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "71 productos",
+   "detail": "66 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
