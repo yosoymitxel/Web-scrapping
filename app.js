@@ -104,12 +104,13 @@ const num = v => { const n = typeof v === 'string' ? parseFloat(v.replace(/[^0-9
 const TOAST_ERR = /^(no se pud|no hay|permiso|nube|ingresá|llegaste|la contraseña|demasiados|primero|ese correo|correo o)/i;
 const toast = (msg, { type, action, ms } = {}) => {
   const box = $('toasts'); if (!box) return;
+  [...box.children].filter(x => x.dataset.msg === msg).forEach(x => x.remove()); // el mismo aviso no se apila
   type ||= TOAST_ERR.test(msg) ? 'error' : 'ok';
   const t = document.createElement('div');
-  t.className = 'toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.dataset.msg = msg; t.className = 'toast ' + type; t.setAttribute('role', type === 'error' ? 'alert' : 'status');
   t.innerHTML = icon(type === 'error' ? 'alert' : type === 'info' ? 'info' : 'check') + `<span>${esc(msg)}</span>` + (action ? `<button type="button">${esc(action.label)}</button>` : '');
   const close = () => { if (t.classList.contains('out')) return; t.classList.add('out'); setTimeout(() => t.remove(), still ? 0 : 200); };
-  if (action) t.querySelector('button').onclick = () => { close(); action.fn(); };
+  if (action) t.querySelector('button').onclick = () => { if (t.classList.contains('out')) return; close(); action.fn(); };
   box.append(t);
   while (box.children.length > 3) box.firstElementChild.remove();
   let timer = setTimeout(close, ms || (action || type === 'error' ? 5000 : 2600));
@@ -813,6 +814,7 @@ $('storeFollowList').onclick = async event => {
   const id = event.target.closest('[data-store-unfollow]')?.dataset.storeUnfollow;
   if (!id) return;
   const gone = profile.followedStores.find(item => item.id === id);
+  if (!gone) return; // segundo toque mientras se guarda
   profile.followedStores = profile.followedStores.filter(item => item.id !== id);
   await saveProfile();
   drawFollowedStores();
@@ -1065,6 +1067,7 @@ const wishCard = w => {
   '</article>';
 };
 let wishlistGridObserver = null;
+const wishRemoving = new Set();
 const layoutWishlistGrid = () => {
   const grid = $('productWishlist');
   wishlistGridObserver?.disconnect();
@@ -1476,10 +1479,16 @@ $('productWishlist').addEventListener('click', async e => {
 
   const button = e.target.closest('[data-wish-remove]');
   if (!button) return;
+  const removeId = String(button.dataset.wishRemove);
+  if (wishRemoving.has(removeId)) return; // la nube tarda: un segundo toque no repite el borrado ni el aviso
+  wishRemoving.add(removeId);
+  button.disabled = true; button.textContent = 'Quitando…';
   try {
     const synced = await deleteWishlistItem(button.dataset.wishRemove);
     if (sess && !synced) throw new Error('La sesión expiró. Volvé a iniciar sesión.');
   } catch (error) {
+    wishRemoving.delete(removeId);
+    drawWishlist();
     toast('No se pudo eliminar en la nube: ' + String(error?.message || error));
     return;
   }
@@ -1488,6 +1497,7 @@ $('productWishlist').addEventListener('click', async e => {
   if (card) await fadeOut(card);
   profile.productWishlist = profile.productWishlist.filter(w => w !== removed);
   await saveProfile();
+  wishRemoving.delete(removeId);
   drawWishlist();
   drawProd(true);
   toast('Dejaste de seguir ' + quoted(removed?.name), { type: 'info', action: { label: 'Deshacer', fn: async () => {

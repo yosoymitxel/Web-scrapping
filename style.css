@@ -511,7 +511,8 @@ a.chip { gap: 6px; }
 .wish-card-footer small { min-width: 0; color: var(--mut); font-size: 11px; }
 .wish-card-actions { display: flex; flex: none; gap: 6px; }
 .wish-card-actions .chip { min-height: 38px; padding: 5px 10px; font-size: 12px; }
-.wish-filter-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut); text-align: center; }
+.wish-list:has(> .wish-filter-empty) { grid-auto-rows: auto; } /* las filas de 8px son para las tarjetas */
+.wish-filter-empty { grid-column: 1 / -1; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut); text-align: center; }
 @media (max-width: 900px) {
   .wish-toolbar { grid-template-columns: minmax(0, 1fr) minmax(130px, .7fr); }
   .wish-search { grid-column: 1 / -1; }
