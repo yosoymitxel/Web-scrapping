@@ -806,3 +806,9 @@ a.chip { gap: 6px; }
 .cine-promos .cine-deal.is-other { border-style: dashed; color: var(--mut); }
 .cine-promos .cine-deal.is-other i { opacity: 1; }
 .lbl + .pass-hint { margin: 2px 0 10px; }
+
+/* Lista compartida (lista.html) */
+.shared { max-width: 900px; margin: 0 auto; padding: 28px 16px 48px; display: grid; gap: 12px; }
+.shared h1 { margin: 0; font: 800 30px/1.1 var(--display); }
+.shared .wish-card { align-self: start; }
+.wish-offer.solo { grid-template-columns: minmax(0, 1fr); padding-right: 4px; }

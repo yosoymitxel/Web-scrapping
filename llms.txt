@@ -33,6 +33,7 @@ Para buscar a mano en otras tiendas: Mega Electrónicos https://megaelectronicos
   - `estricta=1`: solo productos cuyo título tiene todas las palabras de `q`.
   - `afinar`: filtra por palabras del título. Palabras separadas por espacio: todas (`pie 18`); `samsung/lg` o `42/43`: cualquiera de esas; `-usado` o `-32`: excluir. Los números se comparan enteros (42 coincide con 42", no con 142). Ejemplo: `?q=tv&afinar=40/42/43%20-32#compras`.
   - Cada producto muestra la mejor promo con tarjeta de su tienda (de promos.json).
+- Lista de compras compartida (texto, sin JavaScript): https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/lista?k=CÓDIGO . El código lo crea el dueño con «Compartir lista»; `lista.html#CÓDIGO` es la misma lista para personas.
 - Promos de un local: https://yosoymitxel.github.io/Web-scrapping/?area=promos&local=LOCAL#compras (opcionales: `tipo`=cuotas|todo, `banco`, `shopping`)
 - Cartelera: https://yosoymitxel.github.io/Web-scrapping/?cadena=Cinemark&genero=Terror#cine (opcional: `sede`)
 

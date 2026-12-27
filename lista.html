@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es" data-view="tarjetas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Lista de compras · Panel PY</title>
+<meta property="og:title" content="Lista de compras">
+<meta property="og:description" content="Productos con precio y tienda en Paraguay.">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=20261227-2">
+</head>
+<body>
+<main class="shared">
+ <h1>Lista de compras</h1>
+ <noscript><p>Esta página necesita JavaScript. La misma lista en texto está en https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/lista?k=CÓDIGO, donde CÓDIGO es lo que sigue al # en la dirección de esta página.</p></noscript>
+ <p class="mut" id="sum" role="status">Cargando…</p>
+ <div class="wish-list wish-list--fallback" id="list"></div>
+ <p class="mut" id="foot" hidden>Precios en guaraníes, de Panel PY. <a class="link" id="txt">Ver en texto, para una IA</a></p>
+</main>
+<script type="module">
+const SB = 'https://uxhftljmnljmtyynzyie.supabase.co', SBK = 'sb_publishable_-SUBO7VrZiXyeWFRoXzZ9Q_4Vm5xS3g';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const gs = n => '₲ ' + Math.round(n).toLocaleString('es-PY');
+const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
+const out = (u, html) => safe(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${html}</a>` : html;
+const when = iso => { const d = new Date(iso || ''); return Number.isNaN(+d) ? '' : 'Revisado ' + d.toLocaleDateString('es-PY', { dateStyle: 'short' }); };
+const ini = p => String(p.name || '?')[0].toUpperCase();
+const card = p => {
+  const price = Number(p.price) || 0, low = Number(p.lowest) || 0;
+  const offers = (p.offers || []).filter(o => Number(o.price) > 0);
+  return `<article class="wish-card">
+  <div class="wish-card-head"><span class="wish-thumb wish-placeholder" aria-hidden="true">${safe(p.img) ? `<img src="${esc(p.img)}" alt="" width="58" height="58" loading="lazy" data-ph="${esc(ini(p))}">` : esc(ini(p))}</span>
+   <div class="wish-title-group"><div class="wish-card-title">${out(p.url, esc(p.name))}</div><div class="wish-card-meta"><span>${esc(p.shop)}</span></div>${p.missing === true ? '<span class="wish-card-state warn">No apareció en la última revisión</span>' : ''}</div></div>
+  <div class="wish-pricing"><div><strong class="wish-current-price">${price ? gs(price) : 'Sin precio'}</strong>${low && low < price ? `<small>Mínimo visto: ${gs(low)}</small>` : ''}</div></div>
+  ${offers.length ? `<div class="wish-offers"><b>En otras tiendas</b>${offers.map(o => `<div class="wish-offer solo">${out(o.url, `<span><b>${esc(o.shop)}</b><small>${esc(o.name)}</small></span><strong>${gs(o.price)}</strong>`)}</div>`).join('')}</div>` : ''}
+  ${when(p.checkedAt) ? `<div class="wish-card-footer"><small>${when(p.checkedAt)}</small></div>` : ''}
+ </article>`;
+};
+const load = async () => {
+  const k = location.hash.slice(1);
+  $('list').innerHTML = ''; $('foot').hidden = true; $('sum').textContent = 'Cargando…';
+  let items = null;
+  if (/^[0-9a-f-]{36}$/i.test(k)) {
+    try {
+      const r = await fetch(SB + '/rest/v1/rpc/lista_compartida', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ k }), signal: AbortSignal.timeout(15000) });
+      if (!r.ok && r.status !== 400) throw new Error(r.status);
+      if (r.ok) items = await r.json();
+    } catch {
+      $('sum').innerHTML = 'No se pudo cargar la lista. <button class="link" type="button">Reintentar</button>';
+      $('sum').querySelector('button').onclick = load;
+      return;
+    }
+  }
+  if (!items) { $('sum').textContent = 'Este enlace no existe o fue apagado. Pedile uno nuevo a quien te lo pasó.'; return; }
+  const total = items.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+  $('sum').textContent = items.length ? `${items.length} ${items.length === 1 ? 'producto' : 'productos'} · ${gs(total)} en total` : 'La lista está vacía.';
+  $('list').innerHTML = items.map(card).join('');
+  $('list').querySelectorAll('img').forEach(i => i.addEventListener('error', () => i.replaceWith(i.dataset.ph)));
+  $('txt').href = `${SB}/functions/v1/lista?k=${k}`; $('foot').hidden = false;
+};
+addEventListener('hashchange', load);
+load();
+</script>
+</body>
+</html>

@@ -1107,6 +1107,7 @@ const drawWishlist = status => {
   $('wishRefresh').disabled = !items.length || wishlistRefreshingAll || wishlistBusyIds.size > 0;
   $('wishRefresh').textContent = wishlistRefreshingAll ? 'Revisando…' : 'Revisar todos';
   $('wishRefresh').hidden = !items.length;
+  $('wishShare').hidden = !items.length;
   const visible = items.filter(w => {
     const state = wishState(w), search = wishlistView.search;
     const offers = Array.isArray(w.latest?.offers) ? w.latest.offers : [];
@@ -1410,6 +1411,53 @@ $('productWishlist').addEventListener('click', async e => {
   if (!offer) return;
   button.disabled = true; button.textContent = 'Agregando…';
   await addProductToWishlist({ shop: offer.shop, name: offer.name, price: Number(offer.price) || 0, old: offer.old, off: offer.off, url: offer.url, img: offer.img || '' }, w.query || w.name);
+});
+// Compartir la lista: una fila en panel_shared_lists = enlace prendido. El token lo genera la base.
+const SHARED = '/rest/v1/panel_shared_lists';
+let shareToken = '';
+const shareUrls = () => ({ page: new URL('lista.html#' + shareToken, location.href).href, text: SB + '/functions/v1/lista?k=' + shareToken });
+const drawShareList = error => {
+  $('shareListBody').innerHTML = !sess ? '<p>Para crear el enlace, entrá a tu cuenta.</p><div><button class="btn sm" type="button" data-sl="login">Entrar</button></div>'
+    : error ? errBox(esc(error)) + '<div><button class="btn sm ghost" type="button" data-sl="load">Reintentar</button></div>'
+    : !shareToken ? '<div><button class="btn sm" type="button" data-sl="on">Crear enlace</button></div>'
+    : '<div class="tools wrap"><button class="btn sm" type="button" data-sl="page">Copiar enlace</button><button class="btn sm" type="button" data-sl="text">Copiar para una IA</button>' +
+      '<a class="link" href="' + esc(shareUrls().page) + '" target="_blank" rel="noopener">Ver cómo queda</a></div>' +
+      '<p class="mut">Si lo cambiás o lo apagás, el enlace anterior deja de andar.</p>' +
+      '<div class="tools wrap"><button class="btn sm ghost" type="button" data-sl="new">Cambiar enlace</button><button class="btn sm ghost" type="button" data-sl="off">Apagar</button></div>';
+};
+const shareCall = async (method, query = '', body) => {
+  const t = await token(); if (!t) throw new Error('La sesión expiró. Volvé a iniciar sesión.');
+  const userId = await ensureUserId();
+  return sb(SHARED + (method === 'POST' ? '?select=token' : '?user_id=eq.' + userId + query),
+    { method, ...(method === 'POST' && { headers: { Prefer: 'return=representation' }, body: JSON.stringify({ user_id: userId }) }) }, t);
+};
+const shareActions = {
+  load: async () => { shareToken = (await shareCall('GET', '&select=token'))[0]?.token || ''; },
+  on: async () => { shareToken = (await shareCall('POST'))[0].token; },
+  off: async () => { await shareCall('DELETE'); shareToken = ''; },
+  new: async () => { await shareCall('DELETE'); shareToken = ''; shareToken = (await shareCall('POST'))[0].token; },
+};
+const runShare = async action => {
+  $('shareListBody').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  try { await shareActions[action](); drawShareList(); }
+  catch (e) { drawShareList('No se pudo: ' + String(e?.message || e)); }
+};
+$('wishShare').onclick = () => {
+  $('shareListBody').innerHTML = '<p class="mut">Cargando…</p>';
+  $('shareList').showModal();
+  if (sess) runShare('load'); else drawShareList();
+};
+$('shareListClose').onclick = () => $('shareList').close();
+$('shareListBody').addEventListener('click', async e => {
+  const action = e.target.closest('[data-sl]')?.dataset.sl;
+  if (action === 'login') { $('shareList').close(); return openProf(); }
+  if (action !== 'page' && action !== 'text') return action && runShare(action);
+  // Los avisos quedan tapados por la ventana: la respuesta va en el mismo botón.
+  const button = e.target.closest('button'), label = button.textContent;
+  button.disabled = true;
+  try { await navigator.clipboard.writeText(shareUrls()[action]); button.textContent = 'Copiado'; }
+  catch { button.textContent = 'No se pudo copiar'; }
+  setTimeout(() => { button.disabled = false; button.textContent = label; }, 1600);
 });
 $('productWishlist').addEventListener('submit', async e => {
   const form = e.target.closest('[data-wish-target]');

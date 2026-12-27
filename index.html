@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261227-1">
+<link rel="stylesheet" href="style.css?v=20261227-2">
 <script>/* Enlaces del correo (contraseña, confirmación): una sola pantalla de cuenta para Panel y Compra. */
 if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.replace('cuenta.html' + location.hash);</script>
 </head>
@@ -163,7 +163,7 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
    </div>
    <div class="pgrid" id="pres" hidden></div><div class="shops" id="plinks"></div>
    <section class="wish-section" id="wishSection" aria-labelledby="wishTitle">
-    <div class="wish-heading"><h2 id="wishTitle">Precios que sigo <span id="wishCount" class="wish-count">0</span></h2><button class="btn sm" id="wishRefresh" type="button">Revisar todos</button></div>
+    <div class="wish-heading"><h2 id="wishTitle">Precios que sigo <span id="wishCount" class="wish-count">0</span></h2><button class="btn sm" id="wishRefresh" type="button">Revisar todos</button><button class="link share" id="wishShare" type="button" hidden><svg class="ic"><use href="#i-share"/></svg>Compartir lista</button></div>
     <div class="wish-stats" role="group" aria-label="Filtrar por estado">
      <button type="button" class="wish-stat" data-wf="all" aria-pressed="true"><small>Siguiendo</small><strong id="wishStatTotal">0</strong></button><button type="button" class="wish-stat good" data-wf="down" aria-pressed="false"><small>Bajaron</small><strong id="wishStatDown">0</strong></button><button type="button" class="wish-stat target" data-wf="target" aria-pressed="false"><small>En objetivo</small><strong id="wishStatTarget">0</strong></button><button type="button" class="wish-stat warn" data-wf="review" aria-pressed="false"><small>Por revisar</small><strong id="wishStatReview">0</strong></button>
     </div>
@@ -229,10 +229,18 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
  </div>
 </dialog>
 
+<dialog id="shareList" class="sheet" aria-labelledby="shareListT">
+ <div class="sheet-in">
+  <div class="row-head first"><h2 id="shareListT">Compartir lista</h2><button class="link" id="shareListClose" type="button">Cerrar</button></div>
+  <p class="mut">Quien tenga el enlace ve los productos, precios y tiendas, siempre al día. No ve tu correo, tus bancos ni tus precios objetivo.</p>
+  <div class="stack" id="shareListBody" aria-live="polite"></div>
+ </div>
+</dialog>
+
 <div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
 <script src="apps.js?v=20261202-1" defer></script>
 <script src="vendor/cleave-zen.umd.js" defer></script>
 <script src="scanner.js?v=20261202-1" defer></script>
-<script type="module" src="app.js?v=20261227-1"></script>
+<script type="module" src="app.js?v=20261227-2"></script>
 </body>
 </html>
