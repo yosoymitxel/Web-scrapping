@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'supabase/functions/products/index.ts'
+      - 'supabase/functions/products/**'
       - 'supabase/functions/notify/**'
       - 'app.js'
       - 'scripts/product-matching.test.mjs'
@@ -11,6 +11,7 @@ on:
       - 'scripts/product-filters.mjs'
       - 'scripts/product-filters.test.mjs'
       - 'scripts/store-follow.test.mjs'
+      - 'scripts/shop-cap.test.mjs'
       - 'scripts/promo-search.mjs'
       - 'scripts/promo-search.test.mjs'
       - 'scripts/product-matching.live-smoke.mjs'
@@ -34,6 +35,8 @@ jobs:
         run: node --test scripts/product-matching.test.mjs
       - name: Test wishlist price tracking and target alerts
         run: node --test scripts/wishlist-tracking.test.mjs
+      - name: Test per-store wait cap in product search
+        run: node --test scripts/shop-cap.test.mjs
       - name: Check live same-model matches across stores
         run: node scripts/product-matching.live-smoke.mjs
       - name: Check live PC House, Shopping China, Unicentro and González Giménez results

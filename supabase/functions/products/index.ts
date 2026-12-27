@@ -1,4 +1,6 @@
 // Buscador de productos: consulta varias tiendas en paralelo y cachea 6 h en public.products_cache.
+import { withCap } from './shop-cap.mjs';
+
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-expose-headers': '*' };
 const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36';
 const TTL = 6 * 3600 * 1000;
@@ -28,6 +30,7 @@ const html = async (url: string, ua = BROWSER) => {
 async function rawGet(host: string, path: string): Promise<string> {
   const ctl = AbortSignal.timeout(8000);
   const conn = await Deno.connectTls({ hostname: host, port: 443 });
+  if (ctl.aborted) { conn.close(); throw new Error('raw: conexión tardía'); }
   ctl.addEventListener('abort', () => { try { conn.close(); } catch { /* ya cerrada */ } });
   await conn.write(new TextEncoder().encode(`GET ${path} HTTP/1.0\r\nHost: ${host}\r\nUser-Agent: ${BROWSER}\r\nAccept: text/html\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n`));
   const chunks: Uint8Array[] = [];
@@ -617,7 +620,7 @@ Deno.serve(async req => {
   const cacheKey = 'v10:' + q.replace(/\s+/g, ' ');
   // ?debug=1: sin caché, devuelve cuántos trajo cada tienda y los errores
   if (url.searchParams.has('debug')) {
-    const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
+    const res = await Promise.allSettled(ALL.map(([name, f]) => withCap(name, () => f(q))));
     return json(Object.fromEntries(res.map((r, i) => [ALL[i][0], r.status === 'fulfilled' ? { n: r.value.length, first: r.value[0] } : { error: String(r.reason?.message) }])));
   }
   // &format=html: tabla HTML simple para lectores que no aceptan JSON
@@ -630,7 +633,7 @@ Deno.serve(async req => {
       if (row && Date.now() - new Date(row.at).getTime() < TTL) return out(row.data, { 'x-cache': 'hit' });
     } catch { /* sin caché */ }
   }
-  const res = await Promise.allSettled(ALL.map(([, f]) => f(q)));
+  const res = await Promise.allSettled(ALL.map(([name, f]) => withCap(name, () => f(q))));
   const errs: string[] = [];
   const all: P[] = [];
   res.forEach((r, i) => { if (r.status === 'fulfilled') all.push(...r.value); else errs.push(ALL[i][0] + ':' + r.reason?.message); });
