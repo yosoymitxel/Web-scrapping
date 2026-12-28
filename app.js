@@ -4,7 +4,7 @@ import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerm
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261228-2';
 import { gameHash, parseGameHash } from './scripts/game-links.mjs?v=20261228-2';
-import { filterGames, gamePrice, isGameLow } from './scripts/game-filters.mjs?v=20261228-1';
+import { filterGames, gamePrice, isGameLow } from './scripts/game-filters.mjs?v=20261228-2';
 import { updateFollowedStore, isFollowExpired, cardDealsForShop, isMyBank, myBanksFirst } from './supabase/functions/notify/store-follow.mjs?v=20261222-2';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
@@ -658,8 +658,8 @@ const offerOf = g => {
   const where = alt ? g.best.store : 'Steam';
   return {
     alt, where, url: alt ? g.best.url : `https://store.steampowered.com/app/${g.id}`,
-    px: g.free ? '<div class="px"><b class="now">Gratis</b></div>' : usd == null ? '<div class="px"><b class="now nop">Sin precio</b></div>' : priceBox({ usd, min: g.low?.usd, extra: low ? '<small class="min">Mínimo histórico</small>' : '' }),
-    text: `${g.name} ${g.free ? 'gratis' : usd == null ? '' : `a ${money(usd)}${cur === 'USD' || !R ? '' : ` (${usdS(usd)})`}${!alt && g.off ? `, -${g.off}%` : ''}`} en ${where}${low ? ', mínimo histórico' : ''}`.replace(/ +/g, ' '),
+    px: g.free ? '<div class="px"><b class="now">Gratis</b></div>' : usd == null ? '<div class="px"><b class="now nop">Sin precio</b></div>' : priceBox({ usd, min: g.low?.usd, extra: low ? '<small class="min">Bajo el mínimo de EE. UU.</small>' : '' }),
+    text: `${g.name} ${g.free ? 'gratis' : usd == null ? '' : `a ${money(usd)}${cur === 'USD' || !R ? '' : ` (${usdS(usd)})`}${!alt && g.off ? `, -${g.off}%` : ''}`} en ${where}`.replace(/ +/g, ' '),
   };
 };
 const steamImg = id => `https://cdn.akamai.steamstatic.com/steam/apps/${id}/capsule_231x87.jpg`;
@@ -686,7 +686,7 @@ const drawWl = (keep = false) => {
   $('wlMine').hidden = !guest;
   $('wlTools').hidden = $('wlShare').hidden = !games.length;
   // Cada número cuenta lo que quedaría al tocar ese botón, con el resto de los filtros puestos.
-  for (const [id, key, label] of [['wlSale', 'sale', 'En oferta'], ['wlLow', 'low', 'Mínimo histórico']]) {
+  for (const [id, key, label] of [['wlSale', 'sale', 'En oferta'], ['wlLow', 'low', 'Bajo el mínimo de EE. UU.']]) {
     $(id).setAttribute('aria-pressed', gf[key]);
     $(id).innerHTML = `${label}<i>${filterGames(mine, { ...opts, [key]: true }).length}</i>`;
   }

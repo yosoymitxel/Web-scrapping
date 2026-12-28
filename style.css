@@ -845,3 +845,4 @@ a.chip { gap: 6px; }
 .game-sheet .glist { max-height: none; }
 #gameSheetT { overflow-wrap: anywhere; flex: 1; outline: none; }
 .sheet .row-head:has(#gameSheetT) { flex-wrap: nowrap; }
+.game .px .min, .game-sheet .px .min { white-space: normal; }

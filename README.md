@@ -6,7 +6,7 @@
 |---|---|---|
 | Asphalt | Códigos vigentes; «Canjear» copia y abre el canje | PocketGamer → Gameloft |
 | Juegos · Gratis | Juegos gratis de PC, Steam y Epic primero | GamerPower |
-| Juegos · Deseados | Lista de deseados con precio Steam (región PY) y la tienda más barata; filtros por oferta, mínimo histórico y precio | Steam + CheapShark |
+| Juegos · Deseados | Lista de deseados con precio Steam (región PY) y la tienda más barata; filtros por oferta, mínimo de EE. UU. y precio | Steam + CheapShark |
 | Juegos · Bundles | Bundles de juegos activos | Humble Bundle |
 | Tarjetas | Buscador por comercio, banco, tarjeta, categoría y cuotas; filtros por entidad y beneficio, actualización manual y wishlist/avisos por comercio | [PromoScraper](https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/) |
 | Cabecera | Dólar en ₲ y conversor; todos los precios usan esa cotización | open.er-api.com |
