@@ -6,6 +6,7 @@ import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261228-2';
 import { gameHash, parseGameHash } from './scripts/game-links.mjs?v=20261228-2';
 import { filterGames, gamePrice, isGameLow } from './scripts/game-filters.mjs?v=20261228-2';
 import { updateFollowedStore, isFollowExpired, cardDealsForShop, isMyBank, myBanksFirst } from './supabase/functions/notify/store-follow.mjs?v=20261222-2';
+import { listaTexto } from './supabase/functions/lista/lista-texto.mjs?v=20261228-3';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
 // Si el CDN no carga, la página funciona igual sin animaciones
@@ -1553,14 +1554,20 @@ $('productWishlist').addEventListener('click', async e => {
 // Compartir la lista: una fila en panel_shared_lists = enlace prendido. El token lo genera la base.
 const SHARED = '/rest/v1/panel_shared_lists';
 let shareToken = '';
-const shareUrls = () => ({ page: new URL('lista.html#' + shareToken, location.href).href, text: SB + '/functions/v1/lista?k=' + shareToken });
+const shareUrl = () => new URL('lista.html#' + shareToken, location.href).href;
+// Para una IA se copia la lista escrita, no un enlace: la mayoría no ejecuta la página.
+const shareText = async () => listaTexto(await sb('/rest/v1/rpc/lista_compartida', { method: 'POST', body: JSON.stringify({ k: shareToken }) }) || []);
+// El texto llega después del toque: ClipboardItem acepta la espera, también en iPhone.
+const copyLater = pending => window.ClipboardItem && navigator.clipboard.write
+  ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': pending.then(t => new Blob([t], { type: 'text/plain' })) })])
+  : pending.then(t => navigator.clipboard.writeText(t));
 const drawShareList = error => {
   $('shareListBody').innerHTML = !sess ? '<p>Para crear el enlace, entrá a tu cuenta.</p><div><button class="btn sm" type="button" data-sl="login">Entrar</button></div>'
     : error ? errBox(esc(error)) + '<div><button class="btn sm ghost" type="button" data-sl="load">Reintentar</button></div>'
     : !shareToken ? '<div><button class="btn sm" type="button" data-sl="on">Crear enlace</button></div>'
     : '<div class="tools wrap"><button class="btn sm" type="button" data-sl="page">Copiar enlace</button><button class="btn sm" type="button" data-sl="text">Copiar para una IA</button>' +
-      '<a class="link" href="' + esc(shareUrls().page) + '" target="_blank" rel="noopener">Ver cómo queda</a></div>' +
-      '<p class="mut">Si lo cambiás o lo apagás, el enlace anterior deja de andar.</p>' +
+      '<a class="link" href="' + esc(shareUrl()) + '" target="_blank" rel="noopener">Ver cómo queda</a></div>' +
+      '<p class="mut">Si lo cambiás o lo apagás, el enlace anterior deja de andar. Para una IA se copia la lista de hoy, en texto.</p>' +
       '<div class="tools wrap"><button class="btn sm ghost" type="button" data-sl="new">Cambiar enlace</button><button class="btn sm ghost" type="button" data-sl="off">Apagar</button></div>';
 };
 const shareCall = async (method, query = '', body) => {
@@ -1593,7 +1600,7 @@ $('shareListBody').addEventListener('click', async e => {
   // Los avisos quedan tapados por la ventana: la respuesta va en el mismo botón.
   const button = e.target.closest('button'), label = button.textContent;
   button.disabled = true;
-  try { await navigator.clipboard.writeText(shareUrls()[action]); button.textContent = 'Copiado'; }
+  try { await (action === 'page' ? navigator.clipboard.writeText(shareUrl()) : copyLater(shareText())); button.textContent = 'Copiado'; }
   catch { button.textContent = 'No se pudo copiar'; }
   setTimeout(() => { button.disabled = false; button.textContent = label; }, 1600);
 });
