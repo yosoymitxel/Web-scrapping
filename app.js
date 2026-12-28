@@ -2,7 +2,8 @@ import { findWishlistMatch, isSameProductModel } from './supabase/functions/noti
 import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions/notify/wishlist-tracking.mjs?v=20261126-1';
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
-import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
+import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261228-2';
+import { gameHash, parseGameHash } from './scripts/game-links.mjs?v=20261228-2';
 import { filterGames, gamePrice, isGameLow } from './scripts/game-filters.mjs?v=20261228-1';
 import { updateFollowedStore, isFollowExpired, cardDealsForShop, isMyBank, myBanksFirst } from './supabase/functions/notify/store-follow.mjs?v=20261222-2';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
@@ -137,34 +138,41 @@ const route = () => {
   document.querySelectorAll('.tabs a').forEach(a => viewOf(a.hash) === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   reveal(['.hero', '.row-head', '.code', '.tile', '.game', '.promo'].map(c => `#v-${v} ${c}`).join());
   if (v === 'tarjetas') getPromos().then(drawBanks);
+  ficha = parseGameHash(location.hash) ? location.hash : '';
   syncURL();
   scrollTo({ top: 0 });
+  if (ficha) openGame(parseGameHash(ficha)); else $('gameSheet').close();
 };
 addEventListener('hashchange', route);
 // Estado compartible en la URL (GET): cada sección escribe solo sus parámetros.
 const urlState = {};
+let ficha = ''; // enlace del juego abierto, para que recargar o copiar la dirección lo conserve
 const syncURL = () => {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(urlState[curView]?.() || {})) if (v !== '' && v != null && v !== false) p.set(k, v === true ? '1' : v);
   const qs = p.toString();
-  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#' + HASH[curView]);
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (ficha || '#' + HASH[curView]));
   const what = p.get('q') || p.get('juego') || p.get('local') || p.get('genero') || p.get('cadena');
   document.title = (what ? what + ' · ' : '') + TITLES[curView] + ' · Panel';
 };
 const share = async (data, done = 'Enlace copiado') => {
   try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share(data);
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) return void await navigator.share(data);
     await navigator.clipboard.writeText((data.text ? data.text + '\n' : '') + data.url);
     toast(done);
+    return true;
   } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo copiar el enlace'); }
 };
 const shareNow = () => { syncURL(); return share({ title: document.title, url: location.href }); };
-// Botón de una tarjeta: manda la oferta, no el panel (quien la recibe va directo a la tienda).
-const shareBtn = (name, text, url) => `<button class="hide give" type="button" data-give="${esc(text)}" data-url="${esc(url)}" data-name="${esc(name)}" aria-label="Compartir ${esc(name)}" title="Compartir">${icon('share')}</button>`;
-document.addEventListener('click', e => {
+// Botón de una tarjeta: el enlace abre la ficha de ese juego en el panel, no la tienda.
+const shareBtn = (name, text, hash) => `<button class="hide give" type="button" data-give="${esc(text)}" data-hash="${esc(hash)}" data-name="${esc(name)}" aria-label="Compartir ${esc(name)}" title="Compartir">${icon('share')}</button>`;
+document.addEventListener('click', async e => {
   if (e.target.closest('[data-share]')) return shareNow();
   const b = e.target.closest('[data-give]');
-  if (b) share({ title: b.dataset.name, text: b.dataset.give, url: b.dataset.url }, 'Copiado ' + quoted(b.dataset.name));
+  if (!b) return;
+  const copied = await share({ title: b.dataset.name, text: b.dataset.give, url: new URL('./' + b.dataset.hash, location.href.split(/[?#]/)[0]).href }, 'Copiado ' + quoted(b.dataset.name));
+  // Con la ficha abierta el aviso queda detrás: lo dice el propio botón.
+  const label = copied && b.querySelector('span'); if (label) label.textContent = 'Copiado';
 });
 const startParams = new URLSearchParams(location.search);
 
@@ -608,20 +616,21 @@ const free = (fr.items || []).filter(g => !g.end || endAt(g) > Date.now());
 const groups = [...new Set(free.map(g => g.store))];
 if (!groups.includes(gf.store)) gf.store = '';
 const freeText = g => `${g.title} gratis en ${g.store}${g.end ? ' hasta el ' + day(g.end) : ''}`;
-const tile = (url, img, title, pill, sub, key, text) => `<article class="tile"><a href="${esc(url)}" target="_blank" rel="noopener">
+const freeHash = g => gameHash('gratis', g.title + ' ' + g.store);
+const tile = (url, img, title, pill, sub, key, text, hash) => `<article class="tile"><a href="${esc(url)}" target="_blank" rel="noopener">
   <div class="art">${im(img, title)}${pill ? `<span class="pill">${esc(pill)}</span>` : ''}</div>
-  <strong>${esc(title)}</strong>${sub ? `<span class="sub">${sub}</span>` : ''}</a>${hideBtn(key, title)}${shareBtn(title, text, url)}</article>`;
+  <strong>${esc(title)}</strong>${sub ? `<span class="sub">${sub}</span>` : ''}</a>${hideBtn(key, title)}${shareBtn(title, text, hash)}</article>`;
 const drawFree = () => {
   const seen = free.filter(g => !hidden.has('f' + g.url) && gameHit(g.title));
   const list = seen.filter(g => !gf.store || g.store === gf.store), [top, ...rest] = list;
   $('frChips').innerHTML = groups.length > 1 ? ['', ...groups].map(s => `<button class="chip" type="button" data-s="${esc(s)}" aria-pressed="${s === gf.store}">${esc(s || 'Todos')}<i>${s ? seen.filter(g => g.store === s).length : seen.length}</i></button>`).join('') : '';
   $('frHero').hidden = !top;
   $('frHero').innerHTML = !top ? '' : `<div class="bg">${im(top.img, top.title, 'fetchpriority="high"')}</div>
-    ${hideBtn('f' + top.url, top.title)}${shareBtn(top.title, freeText(top), top.url)}
+    ${hideBtn('f' + top.url, top.title)}${shareBtn(top.title, freeText(top), freeHash(top))}
     <div class="info"><span class="tagline"><span class="pill ac">Gratis</span><span class="pill">${esc(top.store)}</span>${top.worth ? `<s>${esc(worth(top.worth))}</s>` : ''}${top.end ? `<span>hasta ${day(top.end)}</span>` : ''}</span>
     <h1>${esc(top.title)}</h1><a class="btn" href="${esc(top.url)}" target="_blank" rel="noopener">Conseguir${icon('link')}</a></div>`;
   $('free').hidden = !!top && !rest.length;
-  $('free').innerHTML = rest.map(g => tile(g.url, g.img, g.title, g.store, [g.worth && `<s>${esc(worth(g.worth))}</s>`, g.end && `hasta ${day(g.end)}`].filter(Boolean).join(' · '), 'f' + g.url, freeText(g))).join('')
+  $('free').innerHTML = rest.map(g => tile(g.url, g.img, g.title, g.store, [g.worth && `<s>${esc(worth(g.worth))}</s>`, g.end && `hasta ${day(g.end)}`].filter(Boolean).join(' · '), 'f' + g.url, freeText(g), freeHash(g))).join('')
     || empty(free.length ? 'Nada en esta tienda.' : 'Sin datos todavía.');
   found.free = seen.length;
 };
@@ -643,20 +652,30 @@ const stamps = () => {
   const set = (id, at) => { $(id).textContent = at ? since(at) : ''; };
   set('atFree', fr.at); set('atWl', wlAt); set('atHb', hb.at); set('atPt', pt.at);
 };
-const card = g => {
+// Lo que muestran por igual la tarjeta y la ficha de un juego de Steam.
+const offerOf = g => {
+  const alt = g.best && g.usd != null && g.best.usd < g.usd, usd = gamePrice(g), low = isGameLow(g);
+  const where = alt ? g.best.store : 'Steam';
+  return {
+    alt, where, url: alt ? g.best.url : `https://store.steampowered.com/app/${g.id}`,
+    px: g.free ? '<div class="px"><b class="now">Gratis</b></div>' : usd == null ? '<div class="px"><b class="now nop">Sin precio</b></div>' : priceBox({ usd, min: g.low?.usd, extra: low ? '<small class="min">Mínimo histórico</small>' : '' }),
+    text: `${g.name} ${g.free ? 'gratis' : usd == null ? '' : `a ${money(usd)}${cur === 'USD' || !R ? '' : ` (${usdS(usd)})`}${!alt && g.off ? `, -${g.off}%` : ''}`} en ${where}${low ? ', mínimo histórico' : ''}`.replace(/ +/g, ' '),
+  };
+};
+const steamImg = id => `https://cdn.akamai.steamstatic.com/steam/apps/${id}/capsule_231x87.jpg`;
+const storesRow = g => {
   const q = encodeURIComponent(g.name);
-  const alt = g.best && g.usd != null && g.best.usd < g.usd;
-  const usd = gamePrice(g), low = isGameLow(g);
-  const where = alt ? g.best.store : 'Steam', url = alt ? g.best.url : `https://store.steampowered.com/app/${g.id}`;
-  const px = g.free ? '<div class="px"><b class="now">Gratis</b></div>' : usd == null ? '<div class="px"><b class="now nop">Sin precio</b></div>' : priceBox({ usd, min: g.low?.usd, extra: low ? '<small class="min">Mínimo histórico</small>' : '' });
-  const text = `${g.name} ${g.free ? 'gratis' : usd == null ? '' : `a ${money(usd)}${cur === 'USD' || !R ? '' : ` (${usdS(usd)})`}${!alt && g.off ? `, -${g.off}%` : ''}`} en ${where}${low ? ', mínimo histórico' : ''}`.replace(/ +/g, ' ');
+  return `<div class="go game-store-links" aria-label="Tiendas para ${esc(g.name)}">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${gameStoreLinks(g).map(link => fav(link.url, link.domain, `${link.name}: ${g.name}`)).join('')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>`;
+};
+const card = g => {
+  const o = offerOf(g);
   return `<article class="game surf">
-    <a class="art" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(g.name)} en ${esc(where)}">${im(g.img || `https://cdn.akamai.steamstatic.com/steam/apps/${g.id}/capsule_231x87.jpg`, g.name)}${g.off ? `<span class="pill ac">-${g.off}%</span>` : ''}${alt ? `<span class="pill where">${esc(g.best.store)}</span>` : ''}</a>
-    ${guest ? '' : hideBtn('g' + g.id, g.name)}${shareBtn(g.name, text, url)}
+    <a class="art" href="${esc(o.url)}" target="_blank" rel="noopener" aria-label="${esc(g.name)} en ${esc(o.where)}">${im(g.img || steamImg(g.id), g.name)}${g.off ? `<span class="pill ac">-${g.off}%</span>` : ''}${o.alt ? `<span class="pill where">${esc(g.best.store)}</span>` : ''}</a>
+    ${guest ? '' : hideBtn('g' + g.id, g.name)}${shareBtn(g.name, o.text, gameHash('juego', g.name, g.id))}
     <div class="body">
       <span class="name">${esc(g.name)}</span>
-      ${px}
-      <div class="go game-store-links" aria-label="Tiendas para ${esc(g.name)}">${fav(`https://steamdb.info/app/${g.id}/`, 'steamdb.info', 'SteamDB')}${gameStoreLinks(g).map(link => fav(link.url, link.domain, `${link.name}: ${g.name}`)).join('')}${fav(`https://www.eneba.com/latam/store/all?text=${q}`, 'eneba.com', 'Eneba')}${fav(`https://www.humblebundle.com/store/search?search=${q}`, 'humblebundle.com', 'Humble')}</div>
+      ${o.px}
+      ${storesRow(g)}
     </div></article>`;
 };
 const drawWl = (keep = false) => {
@@ -696,28 +715,33 @@ $('wlShare').onclick = () => {
 // Bundles de Humble: juegos de portada en carrusel, deseados primero, precio y mínimo por juego
 const isWished = x => wishedId.has(x.steam) || wished.has(norm(x.n)) || wishedCore.has(core(x.n));
 const matchMsg = (id, n, what) => { $(id).innerHTML = !games.length ? '' : n ? `<b>${n}</b> de ${guest ? 'estos' : 'tus'} deseados ${what}` : `Ninguno de ${guest ? 'estos' : 'tus'} deseados ${what}`; $(id).classList.toggle('on', !!n); };
+const bundleOf = b => {
+  const gs = (b.games || []).map(g => typeof g === 'string' ? { n: ent(g) } : { ...g, n: ent(g.n) });
+  return { ...b, name: ent(b.name).replace(/\s*\|\s*Humble Bundle$/i, ''), gs: gs.sort((x, y) => isWished(y) - isWished(x)), hits: gs.filter(isWished).length };
+};
+const bundleHash = b => gameHash('bundle', b.url.replace(/[?#].*/, '').split('/').pop());
+const bundlePx = b => { const p = num(b.price), n = b.gs.length; return p ? priceBox({ usd: p, extra: n ? `<small class="pg">≈ ${money(p / n)} por juego</small>` : '' }) : ''; };
+const bundleText = b => { const p = num(b.price); return `${b.name}: ${b.gs.length} juegos${p ? ` desde ${money(p)}${cur === 'USD' || !R ? '' : ` (${usdS(p)})`}` : ''} en Humble Bundle${endAt(b) ? ', hasta el ' + endAt(b).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : ''}`; };
+const gameLi = g => {
+  const q = encodeURIComponent(g.n), id = g.steam || wished.get(norm(g.n))?.id;
+  return `<li${isWished(g) ? ' class="hit"' : ''}><span class="cv">${im(g.img || (id ? steamImg(id) : ''), g.n)}</span><span class="gn">${esc(g.n)}</span><span class="gl">${fav(id ? `https://store.steampowered.com/app/${id}` : `https://store.steampowered.com/search/?term=${q}`, 'store.steampowered.com', 'Steam')}${fav(id ? `https://steamdb.info/app/${id}/` : `https://steamdb.info/search/?a=app&q=${q}`, 'steamdb.info', 'SteamDB')}</span></li>`;
+};
 const drawRails = () => {
-const bundles = (hb.items || []).filter(b => !hidden.has('b' + b.url))
-  .map(b => ({ ...b, name: ent(b.name).replace(/\s*\|\s*Humble Bundle$/i, '') }))
-  .map(b => { const gs_ = (b.games || []).map(g => typeof g === 'string' ? { n: ent(g) } : { ...g, n: ent(g.n) }); return { ...b, gs: gs_.sort((x, y) => isWished(y) - isWished(x)), hits: gs_.filter(isWished).length }; })
+const bundles = (hb.items || []).filter(b => !hidden.has('b' + b.url)).map(bundleOf)
   .map(b => ({ ...b, inside: gf.q ? b.gs.filter(g => gameHit(g.n)) : [] }))
   .filter(b => gameHit(b.name) || b.inside.length)
   .sort((a, b) => b.hits - a.hits);
 found.hb = bundles.length;
 matchMsg('mHb', bundles.reduce((t, b) => t + b.hits, 0), 'en bundles');
-const gameLi = g => {
-  const q = encodeURIComponent(g.n), id = g.steam || wished.get(norm(g.n))?.id;
-  return `<li${isWished(g) ? ' class="hit"' : ''}><span class="cv">${im(g.img || (id ? `https://cdn.akamai.steamstatic.com/steam/apps/${id}/capsule_231x87.jpg` : ''), g.n)}</span><span class="gn">${esc(g.n)}</span><span class="gl">${fav(id ? `https://store.steampowered.com/app/${id}` : `https://store.steampowered.com/search/?term=${q}`, 'store.steampowered.com', 'Steam')}${fav(id ? `https://steamdb.info/app/${id}/` : `https://steamdb.info/search/?a=app&q=${q}`, 'steamdb.info', 'SteamDB')}</span></li>`;
-};
 const over = b => { const t = endAt(b); return t && t < Date.now(); };
 bundles.sort((a, b) => over(a) - over(b));
 $('hb').innerHTML = bundles.map(b => {
-  const n = b.gs.length, p = num(b.price);
+  const n = b.gs.length;
   return `<article class="tile bundle surf${over(b) ? ' over' : ''}">
   <a class="art" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc(b.name)}">${im(b.img, b.name)}${b.hits ? `<span class="pill ac">${b.hits} deseado${b.hits > 1 ? 's' : ''}</span>` : ''}</a>
-  ${hideBtn('b' + b.url, b.name)}${shareBtn(b.name, `${b.name}: ${n} juegos${p ? ` desde ${money(p)}${cur === 'USD' || !R ? '' : ` (${usdS(p)})`}` : ''} en Humble Bundle${endAt(b) ? ', hasta el ' + endAt(b).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : ''}`, b.url)}
+  ${hideBtn('b' + b.url, b.name)}${shareBtn(b.name, bundleText(b), bundleHash(b))}
   <div class="body"><strong>${esc(b.name)}</strong>
-  ${p ? priceBox({ usd: p, extra: n ? `<small class="pg">≈ ${money(p / n)} por juego</small>` : '' }) : ''}
+  ${bundlePx(b)}
   ${endTag(b)}
   ${b.hits ? `<p class="whit">${icon('check')}${b.gs.filter(isWished).map(g => esc(g.n)).join(' · ')}</p>` : ''}
   ${n ? `<details class="inc"${b.inside.length ? ' open' : ''}><summary>${b.inside.length ? `${b.inside.length} de ${n}` : n} juegos</summary><ul class="glist">${(b.inside.length ? b.inside : b.gs).map(gameLi).join('')}</ul></details>` : ''}</div>
@@ -728,7 +752,7 @@ const pts = (pt.items || []).filter(x => !hidden.has('t' + x.id) && (x.status ==
   .sort((a, b) => wishedId.has(b.id) - wishedId.has(a.id));
 found.pt = pts.length;
 matchMsg('mPt', pts.filter(x => wishedId.has(x.id)).length, 'con demo o playtest');
-$('pt').innerHTML = pts.map(x => tile(`https://store.steampowered.com/app/${x.id}/`, x.img, x.name, wishedId.has(x.id) ? 'Deseado' : '', x.status === 'playtest' ? 'Playtest abierto' : 'Demo', 't' + x.id, `${x.name}: ${x.status === 'playtest' ? 'playtest abierto' : 'demo'} en Steam`)).join('')
+$('pt').innerHTML = pts.map(x => tile(`https://store.steampowered.com/app/${x.id}/`, x.img, x.name, wishedId.has(x.id) ? 'Deseado' : '', x.status === 'playtest' ? 'Playtest abierto' : 'Demo', 't' + x.id, `${x.name}: ${x.status === 'playtest' ? 'playtest abierto' : 'demo'} en Steam`, gameHash('juego', x.name, x.id))).join('')
   || empty('Sin playtests ahora.');
 stamps();
 };
@@ -738,6 +762,47 @@ $('gq').value = gf.q;
 let gqTimer;
 $('gq').oninput = () => { clearTimeout(gqTimer); gqTimer = setTimeout(() => { gf.q = $('gq').value.trim(); drawGames(); syncURL(); }, 150); };
 drawGames();
+
+// Ficha de un juego compartido: se abre sobre Juegos y no necesita cuenta ni la lista de quien lo mandó.
+const drawSheet = ({ name, img = '', pills = [], body = '', more = '', url, label, share: text = '' }) => {
+  $('gameSheetT').textContent = name;
+  $('gameSheetBody').innerHTML = `${img ? `<div class="sheet-art">${im(img, name)}</div>` : ''}
+    ${pills.length ? `<div class="chips">${pills.map(p => `<span class="pill ac">${esc(p)}</span>`).join('')}</div>` : ''}${body}
+    <div class="tools wrap">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}${icon('link')}</a>` : ''}${text ? `<button class="btn ghost" type="button" data-give="${esc(text)}" data-hash="${esc(ficha)}" data-name="${esc(name)}">${icon('share')}<span>Compartir</span></button>` : ''}</div>${more}`;
+};
+const steamSheet = g => {
+  const o = offerOf(g);
+  drawSheet({ name: g.name, img: g.header || g.img || steamImg(g.id), pills: g.off ? [`-${g.off}%`] : [], body: o.px + storesRow(g), url: o.url, label: 'Ver en ' + o.where, share: o.text });
+};
+const goneSheet = words => drawSheet({ name: 'Esta oferta ya terminó', body: '<p class="mut">El enlace es de una oferta que ya no está. Cerrá para ver las de hoy.</p>', url: 'https://store.steampowered.com/search/?term=' + encodeURIComponent(words), label: 'Buscar en Steam' });
+const openGame = async ({ kind, key, id, words }) => {
+  const mine = ficha;
+  if (!$('gameSheet').open) $('gameSheet').showModal();
+  if (kind === 'gratis') {
+    const g = free.find(x => freeHash(x) === mine);
+    return g ? drawSheet({ name: g.title, img: g.img, pills: ['Gratis', g.store], body: `<p class="mut">${[g.worth && `<s>${esc(worth(g.worth))}</s>`, g.end && `hasta el ${day(g.end)}`].filter(Boolean).join(' · ')}</p>`, url: g.url, label: 'Conseguir', share: freeText(g) })
+      : goneSheet(key.replace(/-[^-]*$/, '').replace(/-/g, ' '));
+  }
+  if (kind === 'bundle') {
+    const raw = (hb.items || []).find(x => bundleHash(x) === mine && !(endAt(x) < Date.now()));
+    if (!raw) return goneSheet(key.replace(/-/g, ' '));
+    const b = bundleOf(raw);
+    return drawSheet({ name: b.name, img: b.img, body: bundlePx(b) + endTag(b), more: `<ul class="glist">${b.gs.map(gameLi).join('')}</ul>`, url: b.url, label: 'Ver en Humble', share: bundleText(b) });
+  }
+  const own = games.find(g => g.id === id);
+  if (own) return steamSheet(own);
+  const test = (pt.items || []).find(x => x.id === id);
+  if (test) return drawSheet({ name: test.name, img: test.img, pills: [test.status === 'playtest' ? 'Playtest abierto' : 'Demo'], url: `https://store.steampowered.com/app/${id}/`, label: 'Ver en Steam', share: `${test.name}: ${test.status === 'playtest' ? 'playtest abierto' : 'demo'} en Steam` });
+  const name = words.replace(/\b([ivx]+$|[a-z])/g, c => c.toUpperCase()) || 'Juego de Steam';
+  drawSheet({ name, img: steamImg(id), body: '<p class="mut">Buscando el precio…</p>', url: `https://store.steampowered.com/app/${id}/`, label: 'Ver en Steam' });
+  const g = await fetch(`${SB}/functions/v1/steam-wishlist?app=${id}`).then(r => r.ok ? r.json() : null).then(d => d?.games?.[0]).catch(() => null);
+  if (ficha !== mine) return; // cerró la ficha o abrió otra mientras cargaba
+  if (g) steamSheet(g);
+  else drawSheet({ name, img: steamImg(id), body: '<p class="mut">No se pudo traer el precio ahora.</p>' + storesRow({ id, name }), url: `https://store.steampowered.com/app/${id}/`, label: 'Ver en Steam', share: name + ' en Steam' });
+};
+$('gameSheetClose').onclick = () => $('gameSheet').close();
+$('gameSheet').addEventListener('click', e => { if (e.target === $('gameSheet')) $('gameSheet').close(); });
+$('gameSheet').addEventListener('close', () => { if (ficha) { ficha = ''; syncURL(); } });
 
 // Deseados desde la función de Supabase (cachea 6 h en el servidor y acá)
 const loadWl = async () => {

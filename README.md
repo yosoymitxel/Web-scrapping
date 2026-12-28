@@ -22,6 +22,8 @@ La sección «¿Dónde comprás?» permite seguir comercios por cuenta y por un 
 
 Juegos guarda la búsqueda y los filtros en la dirección (`?juego=&gratis=&oferta=1&minimo=1&hasta=20&ordenar=precio#juegos`). Con `&steam=usuario` muestra los deseados públicos de esa persona sin tocar el perfil de quien mira.
 
+Cada juego compartido tiene su ficha dentro del panel: `#juego/nombre-ID` (ID de Steam), `#gratis/nombre-tienda` y `#bundle/nombre`. El precio de `#juego` sale de la función `steam-wishlist?app=ID`, que no se despliega con el push.
+
 ## Ecosistema
 
 Cuatro apps enlazadas entre sí (botón de apps arriba a la derecha en cada una, definido en `Web-scrapping/apps.js`):

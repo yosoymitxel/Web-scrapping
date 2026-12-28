@@ -837,3 +837,11 @@ a.chip { gap: 6px; }
   .game-tools .chips { grid-column: 1 / -1; }
 }
 @media (max-width: 350px) { .game .give { left: 32px; } }
+
+/* Ficha de un juego compartido */
+.sheet-art { position: relative; overflow: hidden; aspect-ratio: 460 / 215; border-radius: var(--r-md); background: var(--s2); }
+.sheet-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.game-sheet .go { flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.game-sheet .glist { max-height: none; }
+#gameSheetT { overflow-wrap: anywhere; flex: 1; outline: none; }
+.sheet .row-head:has(#gameSheetT) { flex-wrap: nowrap; }

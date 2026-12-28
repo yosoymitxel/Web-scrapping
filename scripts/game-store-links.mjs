@@ -1,4 +1,4 @@
-const slug = value => String(value || '')
+export const slug = value => String(value || '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
   .toLowerCase()
