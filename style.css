@@ -812,3 +812,28 @@ a.chip { gap: 6px; }
 .shared h1 { margin: 0; font: 800 30px/1.1 var(--display); }
 .shared .wish-card { align-self: start; }
 .wish-offer.solo { grid-template-columns: minmax(0, 1fr); padding-right: 4px; }
+
+/* Juegos: buscador de toda la sección, filtros de deseados y compartir por tarjeta */
+.game-find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 16px; }
+.game-find .chip { gap: 6px; min-height: 52px; }
+.game-find .search.big input { padding: 13px 0; font-size: 16px; }
+#gFound { margin-top: 12px; }
+#gFound .empty { flex: 1; }
+#v-juegos > section { scroll-margin-top: 72px; }
+.game-find + .chips + section > .row-head { margin-top: 24px; }
+.heads { display: flex; align-items: center; gap: 16px; }
+.game-tools { display: grid; grid-template-columns: 1fr minmax(0, 240px) minmax(0, 200px); gap: 10px 12px; align-items: end; margin-bottom: 14px; }
+.game-count { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; font-size: 13px; }
+.game-count .link { min-height: 24px; }
+/* Toda la portada lleva a la oferta, menos sus dos botones */
+.game-hero .btn::after { content: ""; position: absolute; inset: 0; }
+.give { right: 38px; }
+.game .give { right: auto; left: 38px; }
+.game .hide:only-of-type { left: 0; }
+.tile .art .pill.ac { background: var(--ac); }
+@media (max-width: 720px) {
+  .game-find .chip { padding: 6px 14px; }
+  .game-tools { grid-template-columns: 1fr 1fr; }
+  .game-tools .chips { grid-column: 1 / -1; }
+}
+@media (max-width: 350px) { .game .give { left: 32px; } }

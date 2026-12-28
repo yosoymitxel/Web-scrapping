@@ -6,7 +6,7 @@
 |---|---|---|
 | Asphalt | Códigos vigentes; «Canjear» copia y abre el canje | PocketGamer → Gameloft |
 | Juegos · Gratis | Juegos gratis de PC, Steam y Epic primero | GamerPower |
-| Juegos · Deseados | Lista de deseados con precio Steam (región PY) y la tienda más barata | Steam + CheapShark |
+| Juegos · Deseados | Lista de deseados con precio Steam (región PY) y la tienda más barata; filtros por oferta, mínimo histórico y precio | Steam + CheapShark |
 | Juegos · Bundles | Bundles de juegos activos | Humble Bundle |
 | Tarjetas | Buscador por comercio, banco, tarjeta, categoría y cuotas; filtros por entidad y beneficio, actualización manual y wishlist/avisos por comercio | [PromoScraper](https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/) |
 | Cabecera | Dólar en ₲ y conversor; todos los precios usan esa cotización | open.er-api.com |
@@ -19,6 +19,8 @@ La wishlist de productos se sincroniza por cuenta entre dispositivos. Los avisos
 
 
 La sección «¿Dónde comprás?» permite seguir comercios por cuenta y por un período configurable. `notify` revisa las promociones publicadas en PromoPY cada 3 horas y avisa solo cuando aparece un descuento directo; las cuotas sin interés y el cashback no disparan alertas.
+
+Juegos guarda la búsqueda y los filtros en la dirección (`?juego=&gratis=&oferta=1&minimo=1&hasta=20&ordenar=precio#juegos`). Con `&steam=usuario` muestra los deseados públicos de esa persona sin tocar el perfil de quien mira.
 
 ## Ecosistema
 

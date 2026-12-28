@@ -3,6 +3,7 @@ import { analyzeWishlistPrice, findComparableOffers } from './supabase/functions
 import { categoryOfProduct, filterProducts, parseTerms, matchesTerms, strictTerms, relevance } from './scripts/product-filters.mjs?v=20261130-1';
 import { normalizePromoSearchText, searchPromos } from './scripts/promo-search.mjs?v=20261127-1';
 import { gameStoreLinks } from './scripts/game-store-links.mjs?v=20261129-1';
+import { filterGames, gamePrice, isGameLow } from './scripts/game-filters.mjs?v=20261228-1';
 import { updateFollowedStore, isFollowExpired, cardDealsForShop, isMyBank, myBanksFirst } from './supabase/functions/notify/store-follow.mjs?v=20261222-2';
 const REDEEM = 'https://www.gameloft.com/redeem/asphalt-legends?playerId=u-79g1efe';
 const PROMOS = 'https://yosoymitxel.github.io/promociones-tarjetas-bancos-paraguay-py/promos.json';
@@ -147,19 +148,24 @@ const syncURL = () => {
   for (const [k, v] of Object.entries(urlState[curView]?.() || {})) if (v !== '' && v != null && v !== false) p.set(k, v === true ? '1' : v);
   const qs = p.toString();
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#' + HASH[curView]);
-  const what = p.get('q') || p.get('local') || p.get('genero') || p.get('cadena');
+  const what = p.get('q') || p.get('juego') || p.get('local') || p.get('genero') || p.get('cadena');
   document.title = (what ? what + ' · ' : '') + TITLES[curView] + ' · Panel';
 };
-const shareNow = async () => {
-  syncURL();
-  const data = { title: document.title, url: location.href };
+const share = async (data, done = 'Enlace copiado') => {
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share(data);
-    await navigator.clipboard.writeText(data.url);
-    toast('Enlace copiado');
+    await navigator.clipboard.writeText((data.text ? data.text + '\n' : '') + data.url);
+    toast(done);
   } catch (e) { if (e?.name !== 'AbortError') toast('No se pudo copiar el enlace'); }
 };
-document.addEventListener('click', e => { if (e.target.closest('[data-share]')) shareNow(); });
+const shareNow = () => { syncURL(); return share({ title: document.title, url: location.href }); };
+// Botón de una tarjeta: manda la oferta, no el panel (quien la recibe va directo a la tienda).
+const shareBtn = (name, text, url) => `<button class="hide give" type="button" data-give="${esc(text)}" data-url="${esc(url)}" data-name="${esc(name)}" aria-label="Compartir ${esc(name)}" title="Compartir">${icon('share')}</button>`;
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-share]')) return shareNow();
+  const b = e.target.closest('[data-give]');
+  if (b) share({ title: b.dataset.name, text: b.dataset.give, url: b.dataset.url }, 'Copiado ' + quoted(b.dataset.name));
+});
 const startParams = new URLSearchParams(location.search);
 
 let buyArea = 'products';
@@ -552,8 +558,10 @@ const dropCard = card => {
   const box = card.parentElement; if (!box) return;
   card.remove();
   if (box.id === 'wl') drawWl(true);
-  else if (box.id === 'promos') drawPromos(true);
-  else if (!box.children.length) { drawFree(); drawRails(); }
+  else if (box.id === 'free') drawFree();
+  else if (box.id === 'promos') return drawPromos(true);
+  else if (!box.children.length) return drawGames(true);
+  drawFound();
 };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-hide]'); if (!b) return;
@@ -561,42 +569,73 @@ document.addEventListener('click', async e => {
   hidden.add(k); profile.hidden = [...hidden]; profile.hnames[k] = b.dataset.name || ''; saveProfile();
   drawHidden(); toast(b.dataset.name ? 'Ocultaste ' + quoted(b.dataset.name) : 'Oculto', { type: 'info', action: { label: 'Deshacer', fn: () => unhide([k]) } });
   const card = b.closest('article'); if (!card) return;
+  if (card.id === 'frHero') return drawGames(true);
   await fadeOut(card);
   dropCard(card);
 });
 const hideBtn = (k, n = '') => `<button class="hide" data-hide="${esc(k)}" data-name="${esc(n)}" aria-label="Ocultar ${esc(n)}">${icon('x')}</button>`;
 drawHidden();
-// Juegos gratis: Steam y Epic primero; el primero va de portada
-const free = fr.items || [];
-const top = free[0];
-if (top) {
-  $('frHero').href = top.url;
-  $('frHero').innerHTML = `<div class="bg">${im(top.img, top.title, 'fetchpriority="high"')}</div>
-    <div class="info"><span class="tagline"><span class="pill ac">Gratis</span><span class="pill">${esc(top.store)}</span>${top.worth ? `<s>${esc(worth(top.worth))}</s>` : ''}${top.end ? `<span>hasta ${day(top.end)}</span>` : ''}</span>
-    <h1>${esc(top.title)}</h1><span class="btn">Conseguir${icon('link')}</span></div>`;
-} else $('frHero').hidden = true;
-const groups = ['Todos', ...new Set(free.map(g => g.store))];
-let frStore = 'Todos';
-const tile = (url, img, title, pill, sub, key) => `<article class="tile"><a href="${esc(url)}" target="_blank" rel="noopener">
-  <div class="art">${im(img, title)}${pill ? `<span class="pill">${esc(pill)}</span>` : ''}</div>
-  <strong>${esc(title)}</strong>${sub ? `<span class="sub">${sub}</span>` : ''}</a>${key ? hideBtn(key, title) : ''}</article>`;
-const drawFree = () => {
-  $('frChips').innerHTML = groups.length > 2 ? groups.map(s => `<button class="chip" data-s="${esc(s)}" aria-pressed="${s === frStore}">${esc(s)}<i>${s === 'Todos' ? free.length : free.filter(g => g.store === s).length}</i></button>`).join('') : '';
-  const list = free.filter(g => !hidden.has('f' + g.url) && (frStore === 'Todos' ? g !== top : g.store === frStore));
-  $('free').innerHTML = list.map(g => tile(g.url, g.img, g.title, g.store, [g.worth && `<s>${esc(worth(g.worth))}</s>`, g.end && `hasta ${day(g.end)}`].filter(Boolean).join(' · '), 'f' + g.url)).join('')
-    || empty(free.length ? 'Nada en esta tienda.' : 'Sin datos todavía.');
+// Juegos: un buscador para las cuatro listas; los filtros viajan en la dirección para compartir la vista.
+const PRICE_STEPS = [5, 10, 20, 30];
+const gf = {
+  q: startParams.get('juego') || '', store: startParams.get('gratis') || '',
+  sale: startParams.has('oferta'), low: startParams.has('minimo'),
+  max: PRICE_STEPS.find(n => n === Number(startParams.get('hasta'))) || 0,
+  sort: ['precio', 'nombre'].find(v => v === startParams.get('ordenar')) || '',
 };
-$('frChips').onclick = e => { const s = e.target.closest('[data-s]')?.dataset.s; if (s) { frStore = s; drawFree(); reveal('#free .tile'); } };
-redrawAll.push(() => drawFree());
-drawFree();
+// ?steam=usuario muestra los deseados de otra persona, sin tocar el perfil ni la caché de quien mira.
+let guest = startParams.get('steam') || '';
+if (guest.toLowerCase() === (profile.steam || '').trim().toLowerCase()) guest = '';
+urlState.juegos = () => ({ juego: gf.q, gratis: gf.store, oferta: gf.sale, minimo: gf.low, hasta: gf.max || '', ordenar: gf.sort, steam: guest });
+const gameHit = name => matchesTerms(name, gf.terms);
+const found = { free: 0, wl: 0, hb: 0, pt: 0 };
+const GAME_SECTIONS = { free: 'Gratis', wl: 'Deseados', hb: 'Bundles', pt: 'Playtests' };
+// Con una búsqueda escrita, las listas sin coincidencias se pliegan y el resumen dice dónde hay.
+const drawFound = () => {
+  const on = !!gf.q, hits = Object.keys(GAME_SECTIONS).filter(k => found[k]);
+  Object.keys(GAME_SECTIONS).forEach(k => { $('g-' + k).hidden = on && !found[k]; });
+  $('gFound').hidden = !on;
+  $('gFound').innerHTML = !on ? '' : hits.length ? hits.map(k => `<a class="chip" href="#g-${k}" data-go="g-${k}">${GAME_SECTIONS[k]}<i>${found[k]}</i></a>`).join('')
+    : `<div class="empty">Ningún juego coincide con «${esc(gf.q)}».<a class="btn sm ghost" href="https://store.steampowered.com/search/?term=${encodeURIComponent(gf.q)}" target="_blank" rel="noopener">Buscar en Steam${icon('link')}</a></div>`;
+};
+$('gFound').onclick = e => {
+  const go = e.target.closest('[data-go]'); if (!go) return;
+  e.preventDefault(); $(go.dataset.go).scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+};
+
+// Juegos gratis: Steam y Epic primero; el primero de la lista va de portada
+const free = (fr.items || []).filter(g => !g.end || endAt(g) > Date.now());
+const groups = [...new Set(free.map(g => g.store))];
+if (!groups.includes(gf.store)) gf.store = '';
+const freeText = g => `${g.title} gratis en ${g.store}${g.end ? ' hasta el ' + day(g.end) : ''}`;
+const tile = (url, img, title, pill, sub, key, text) => `<article class="tile"><a href="${esc(url)}" target="_blank" rel="noopener">
+  <div class="art">${im(img, title)}${pill ? `<span class="pill">${esc(pill)}</span>` : ''}</div>
+  <strong>${esc(title)}</strong>${sub ? `<span class="sub">${sub}</span>` : ''}</a>${hideBtn(key, title)}${shareBtn(title, text, url)}</article>`;
+const drawFree = () => {
+  const seen = free.filter(g => !hidden.has('f' + g.url) && gameHit(g.title));
+  const list = seen.filter(g => !gf.store || g.store === gf.store), [top, ...rest] = list;
+  $('frChips').innerHTML = groups.length > 1 ? ['', ...groups].map(s => `<button class="chip" type="button" data-s="${esc(s)}" aria-pressed="${s === gf.store}">${esc(s || 'Todos')}<i>${s ? seen.filter(g => g.store === s).length : seen.length}</i></button>`).join('') : '';
+  $('frHero').hidden = !top;
+  $('frHero').innerHTML = !top ? '' : `<div class="bg">${im(top.img, top.title, 'fetchpriority="high"')}</div>
+    ${hideBtn('f' + top.url, top.title)}${shareBtn(top.title, freeText(top), top.url)}
+    <div class="info"><span class="tagline"><span class="pill ac">Gratis</span><span class="pill">${esc(top.store)}</span>${top.worth ? `<s>${esc(worth(top.worth))}</s>` : ''}${top.end ? `<span>hasta ${day(top.end)}</span>` : ''}</span>
+    <h1>${esc(top.title)}</h1><a class="btn" href="${esc(top.url)}" target="_blank" rel="noopener">Conseguir${icon('link')}</a></div>`;
+  $('free').hidden = !!top && !rest.length;
+  $('free').innerHTML = rest.map(g => tile(g.url, g.img, g.title, g.store, [g.worth && `<s>${esc(worth(g.worth))}</s>`, g.end && `hasta ${day(g.end)}`].filter(Boolean).join(' · '), 'f' + g.url, freeText(g))).join('')
+    || empty(free.length ? 'Nada en esta tienda.' : 'Sin datos todavía.');
+  found.free = seen.length;
+};
+$('frChips').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { gf.store = b.dataset.s; drawFree(); syncURL(); reveal('#free .tile'); } };
 
 // Deseados: precio Steam (región PY) y la tienda más barata, en ₲
-let games = [], wished = new Map(), wishedId = new Set(), wlAt = '', wlMsg = 'Poné tu usuario de Steam en <button class="link" data-prof>Perfil</button> para ver tu lista.';
+let games = [], wished = new Map(), wishedId = new Set(), wishedCore = new Set(), wlAt = '', wlMsg = 'Poné tu usuario de Steam en <button class="link" data-prof>Perfil</button> para ver tu lista.';
 const norm = t => (t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const core = t => norm((t || '').replace(/\b(remaster(ed)?|definitive|deluxe|goty|game of the year|anniversary|complete|edition|collection|director'?s cut)\b/gi, ''));
 const setGames = wl => {
-  games = (wl.games || []).slice().sort((a, b) => b.off - a.off || (a.usd ?? 1e9) - (b.usd ?? 1e9));
+  games = wl.games || [];
   wished = new Map(games.map(g => [norm(g.name), g]));
   wishedId = new Set(games.map(g => g.id));
+  wishedCore = new Set(games.map(g => core(g.name)).filter(Boolean));
   wlAt = wl.at || '';
   stamps();
 };
@@ -607,11 +646,13 @@ const stamps = () => {
 const card = g => {
   const q = encodeURIComponent(g.name);
   const alt = g.best && g.usd != null && g.best.usd < g.usd;
-  const usd = alt ? g.best.usd : g.usd;
-  const px = g.free ? '<div class="px"><b class="now">Gratis</b></div>' : usd == null ? '<div class="px"><b class="now nop">Sin precio</b></div>' : priceBox({ usd, min: g.low?.usd });
+  const usd = gamePrice(g), low = isGameLow(g);
+  const where = alt ? g.best.store : 'Steam', url = alt ? g.best.url : `https://store.steampowered.com/app/${g.id}`;
+  const px = g.free ? '<div class="px"><b class="now">Gratis</b></div>' : usd == null ? '<div class="px"><b class="now nop">Sin precio</b></div>' : priceBox({ usd, min: g.low?.usd, extra: low ? '<small class="min">Mínimo histórico</small>' : '' });
+  const text = `${g.name} ${g.free ? 'gratis' : usd == null ? '' : `a ${money(usd)}${cur === 'USD' || !R ? '' : ` (${usdS(usd)})`}${!alt && g.off ? `, -${g.off}%` : ''}`} en ${where}${low ? ', mínimo histórico' : ''}`.replace(/ +/g, ' ');
   return `<article class="game surf">
-    <a class="art" href="${alt ? esc(g.best.url) : `https://store.steampowered.com/app/${g.id}`}" target="_blank" rel="noopener" aria-label="${esc(g.name)} en ${esc(alt ? g.best.store : 'Steam')}">${im(g.img || `https://cdn.akamai.steamstatic.com/steam/apps/${g.id}/capsule_231x87.jpg`, g.name)}${g.off ? `<span class="pill ac">-${g.off}%</span>` : ''}${alt ? `<span class="pill where">${esc(g.best.store)}</span>` : ''}</a>
-    ${hideBtn('g' + g.id, g.name)}
+    <a class="art" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(g.name)} en ${esc(where)}">${im(g.img || `https://cdn.akamai.steamstatic.com/steam/apps/${g.id}/capsule_231x87.jpg`, g.name)}${g.off ? `<span class="pill ac">-${g.off}%</span>` : ''}${alt ? `<span class="pill where">${esc(g.best.store)}</span>` : ''}</a>
+    ${guest ? '' : hideBtn('g' + g.id, g.name)}${shareBtn(g.name, text, url)}
     <div class="body">
       <span class="name">${esc(g.name)}</span>
       ${px}
@@ -619,24 +660,50 @@ const card = g => {
     </div></article>`;
 };
 const drawWl = (keep = false) => {
-  const q = $('wlq').value.trim().toLowerCase(), sale = $('wlSale').getAttribute('aria-pressed') === 'true';
-  const list = games.filter(g => !hidden.has('g' + g.id) && g.name.toLowerCase().includes(q) && (!sale || g.off || (g.best && g.best.usd < g.usd)));
-  paged($('wl'), list, card, empty(games.length ? 'Ninguno coincide.' : wlMsg), 12, keep);
+  const mine = games.filter(g => guest || !hidden.has('g' + g.id));
+  const opts = { terms: gf.terms, sale: gf.sale, low: gf.low, max: gf.max, sort: gf.sort };
+  const list = filterGames(mine, opts), filtered = gf.sale || gf.low || gf.max;
+  $('wlTitle').textContent = guest ? 'Deseados de ' + guest : 'Deseados';
+  $('wlMine').hidden = !guest;
+  $('wlTools').hidden = $('wlShare').hidden = !games.length;
+  // Cada número cuenta lo que quedaría al tocar ese botón, con el resto de los filtros puestos.
+  for (const [id, key, label] of [['wlSale', 'sale', 'En oferta'], ['wlLow', 'low', 'Mínimo histórico']]) {
+    $(id).setAttribute('aria-pressed', gf[key]);
+    $(id).innerHTML = `${label}<i>${filterGames(mine, { ...opts, [key]: true }).length}</i>`;
+  }
+  $('wlMax').value = gf.max || ''; $('wlSort').value = gf.sort;
+  $('wlClear').hidden = !filtered && !gf.sort;
+  $('wlCount').textContent = filtered || gf.q ? `${list.length} de ${mine.length}` : `${mine.length} juegos`;
+  found.wl = filterGames(mine, { terms: gf.terms }).length;
+  paged($('wl'), list, card, empty(games.length ? 'Ninguno coincide con estos filtros.' : wlMsg), 12, keep);
 };
-$('wlq').oninput = () => drawWl();
-$('wlSale').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); drawWl(); reveal('#wl .game'); };
-redrawAll.push(() => drawWl());
-drawWl();
+$('wlMax').innerHTML = '<option value="">Cualquiera</option>' + PRICE_STEPS.map(n => `<option value="${n}">Hasta US$ ${n}${cur === 'USD' || !R ? '' : ` (${money(n)})`}</option>`).join('');
+const changeWl = change => { Object.assign(gf, change); drawWl(); syncURL(); reveal('#wl .game'); };
+$('wlSale').onclick = () => changeWl({ sale: !gf.sale });
+$('wlLow').onclick = () => changeWl({ low: !gf.low });
+$('wlMax').onchange = e => changeWl({ max: Number(e.target.value) });
+$('wlSort').onchange = e => changeWl({ sort: e.target.value });
+$('wlClear').onclick = () => { changeWl({ sale: false, low: false, max: 0, sort: '' }); $('wlSale').focus({ preventScroll: true }); };
+$('wlMine').onclick = () => { guest = ''; setGames({}); syncURL(); drawGames(); loadWl(); };
+// Los deseados son públicos en Steam: el enlace lleva el usuario para que se vean sin cuenta.
+$('wlShare').onclick = () => {
+  const user = guest || profile.steam.trim(), url = new URL(location.pathname, location.href);
+  Object.entries({ ...urlState.juegos(), gratis: '', steam: user }).forEach(([k, v]) => { if (v) url.searchParams.set(k, v === true ? '1' : v); });
+  url.hash = 'juegos';
+  return share({ title: 'Deseados de ' + user, text: `Deseados de ${user} en Steam`, url: url.href });
+};
 
 // Bundles de Humble: juegos de portada en carrusel, deseados primero, precio y mínimo por juego
-const core = t => norm((t || '').replace(/\b(remaster(ed)?|definitive|deluxe|goty|game of the year|anniversary|complete|edition|collection|director'?s cut)\b/gi, ''));
-const isWished = x => wishedId.has(x.steam) || wished.has(norm(x.n)) || games.some(g => core(g.name) && core(g.name) === core(x.n));
-const matchMsg = (id, n, what) => { $(id).innerHTML = !games.length ? '' : n ? `<b>${n}</b> de tus deseados ${what}` : `Ninguno de tus deseados ${what}`; $(id).classList.toggle('on', !!n); };
+const isWished = x => wishedId.has(x.steam) || wished.has(norm(x.n)) || wishedCore.has(core(x.n));
+const matchMsg = (id, n, what) => { $(id).innerHTML = !games.length ? '' : n ? `<b>${n}</b> de ${guest ? 'estos' : 'tus'} deseados ${what}` : `Ninguno de ${guest ? 'estos' : 'tus'} deseados ${what}`; $(id).classList.toggle('on', !!n); };
 const drawRails = () => {
 const bundles = (hb.items || []).filter(b => !hidden.has('b' + b.url))
   .map(b => ({ ...b, name: ent(b.name).replace(/\s*\|\s*Humble Bundle$/i, '') }))
   .map(b => { const gs_ = (b.games || []).map(g => typeof g === 'string' ? { n: ent(g) } : { ...g, n: ent(g.n) }); return { ...b, gs: gs_.sort((x, y) => isWished(y) - isWished(x)), hits: gs_.filter(isWished).length }; })
+  .map(b => ({ ...b, inside: gf.q ? b.gs.filter(g => gameHit(g.n)) : [] }))
+  .filter(b => gameHit(b.name) || b.inside.length)
   .sort((a, b) => b.hits - a.hits);
+found.hb = bundles.length;
 matchMsg('mHb', bundles.reduce((t, b) => t + b.hits, 0), 'en bundles');
 const gameLi = g => {
   const q = encodeURIComponent(g.n), id = g.steam || wished.get(norm(g.n))?.id;
@@ -648,40 +715,46 @@ $('hb').innerHTML = bundles.map(b => {
   const n = b.gs.length, p = num(b.price);
   return `<article class="tile bundle surf${over(b) ? ' over' : ''}">
   <a class="art" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc(b.name)}">${im(b.img, b.name)}${b.hits ? `<span class="pill ac">${b.hits} deseado${b.hits > 1 ? 's' : ''}</span>` : ''}</a>
-  ${hideBtn('b' + b.url, b.name)}
+  ${hideBtn('b' + b.url, b.name)}${shareBtn(b.name, `${b.name}: ${n} juegos${p ? ` desde ${money(p)}${cur === 'USD' || !R ? '' : ` (${usdS(p)})`}` : ''} en Humble Bundle${endAt(b) ? ', hasta el ' + endAt(b).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : ''}`, b.url)}
   <div class="body"><strong>${esc(b.name)}</strong>
   ${p ? priceBox({ usd: p, extra: n ? `<small class="pg">≈ ${money(p / n)} por juego</small>` : '' }) : ''}
   ${endTag(b)}
   ${b.hits ? `<p class="whit">${icon('check')}${b.gs.filter(isWished).map(g => esc(g.n)).join(' · ')}</p>` : ''}
-  ${n ? `<details class="inc"><summary>${n} juegos</summary><ul class="glist">${b.gs.map(gameLi).join('')}</ul></details>` : ''}</div>
+  ${n ? `<details class="inc"${b.inside.length ? ' open' : ''}><summary>${b.inside.length ? `${b.inside.length} de ${n}` : n} juegos</summary><ul class="glist">${(b.inside.length ? b.inside : b.gs).map(gameLi).join('')}</ul></details>` : ''}</div>
 </article>`; }).join('') || empty('Sin datos todavía.');
 
 // Playtests abiertos; demos solo si el juego está en deseados (deseados primero)
-const pts = (pt.items || []).filter(x => !hidden.has('t' + x.id) && (x.status === 'playtest' || wishedId.has(x.id)))
+const pts = (pt.items || []).filter(x => !hidden.has('t' + x.id) && (x.status === 'playtest' || wishedId.has(x.id)) && gameHit(x.name))
   .sort((a, b) => wishedId.has(b.id) - wishedId.has(a.id));
+found.pt = pts.length;
 matchMsg('mPt', pts.filter(x => wishedId.has(x.id)).length, 'con demo o playtest');
-$('pt').innerHTML = pts.map(x => tile(`https://store.steampowered.com/app/${x.id}/`, x.img, x.name, wishedId.has(x.id) ? 'Deseado' : '', x.status === 'playtest' ? 'Playtest abierto' : 'Demo', 't' + x.id)).join('')
+$('pt').innerHTML = pts.map(x => tile(`https://store.steampowered.com/app/${x.id}/`, x.img, x.name, wishedId.has(x.id) ? 'Deseado' : '', x.status === 'playtest' ? 'Playtest abierto' : 'Demo', 't' + x.id, `${x.name}: ${x.status === 'playtest' ? 'playtest abierto' : 'demo'} en Steam`)).join('')
   || empty('Sin playtests ahora.');
 stamps();
 };
-redrawAll.push(() => drawRails());
-drawRails();
+const drawGames = keep => { gf.terms = parseTerms(gf.q); drawFree(); drawWl(keep); drawRails(); drawFound(); };
+redrawAll.push(() => drawGames());
+$('gq').value = gf.q;
+let gqTimer;
+$('gq').oninput = () => { clearTimeout(gqTimer); gqTimer = setTimeout(() => { gf.q = $('gq').value.trim(); drawGames(); syncURL(); }, 150); };
+drawGames();
 
 // Deseados desde la función de Supabase (cachea 6 h en el servidor y acá)
 const loadWl = async () => {
-  const user = (profile.steam || '').trim();
+  const user = guest || (profile.steam || '').trim();
   if (!user) return;
-  const c = store.get('panel.wl', null);
-  if (c?.user === user && c.data?.games) { setGames(c.data); drawWl(); drawRails(); }
+  const c = guest ? null : store.get('panel.wl', null);
+  if (c?.user === user && c.data?.games) { setGames(c.data); drawGames(); }
   else $('wl').innerHTML = '<div class="skel"></div><div class="skel"></div>';
   try {
     const r = await fetch(`${SB}/functions/v1/steam-wishlist?user=${encodeURIComponent(user)}`);
     const d = await r.json();
     if (!r.ok || !d.games) throw new Error(d.error || r.status);
-    store.set('panel.wl', { user, t: Date.now(), data: d });
+    if (user !== (guest || (profile.steam || '').trim())) return; // volvió a los suyos mientras cargaba
+    if (!guest) store.set('panel.wl', { user, t: Date.now(), data: d });
     setGames(d);
   } catch (e) { if (!games.length) wlMsg = `No se pudo leer la lista de «${esc(user)}» (${esc(e.message)}). Tiene que ser pública en Steam.`; }
-  drawWl(); drawRails(); reveal('#wl .game');
+  drawGames(); reveal('#wl .game');
 };
 loadWl();
 

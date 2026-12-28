@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261227-2">
+<link rel="stylesheet" href="style.css?v=20261228-1">
 <script>/* Enlaces del correo (contraseña, confirmación): una sola pantalla de cuenta para Panel y Compra. */
 if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.replace('cuenta.html' + location.hash);</script>
 </head>
@@ -107,29 +107,44 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
  </section>
 
  <section id="v-juegos" class="view">
-  <div class="row-head first"><h2>Gratis</h2><div class="chips" id="frChips"></div></div>
-  <a class="hero game-hero" id="frHero" target="_blank" rel="noopener"></a>
-  <div class="rail" id="free"></div>
-  <p class="stamp s" id="atFree"></p>
-
-  <div class="row-head">
-   <h2>Deseados</h2>
-   <div class="tools">
-    <label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="wlq" placeholder="Buscar" aria-label="Buscar en deseados"></label>
-    <button class="chip" id="wlSale" aria-pressed="false">En oferta</button>
-   </div>
+  <div class="game-find">
+   <label class="search big"><svg class="ic"><use href="#i-search"/></svg><input id="gq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar un juego" aria-label="Buscar en gratis, deseados, bundles y playtests"></label>
+   <button class="chip" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button>
   </div>
-  <div class="wl" id="wl"></div>
-  <p class="stamp s" id="atWl"></p>
+  <div class="chips" id="gFound" aria-live="polite" hidden></div>
 
-  <div class="row-head"><h2>Bundles</h2><a class="link" href="https://www.humblebundle.com/games" target="_blank" rel="noopener">Humble<svg class="ic"><use href="#i-link"/></svg></a></div>
-  <p class="match" id="mHb"></p>
-  <div class="rail" id="hb"></div>
-  <p class="stamp s" id="atHb"></p>
-  <div class="row-head"><h2>Playtests</h2><a class="link" href="https://playtestgames.net/#games?status=playtest" target="_blank" rel="noopener">playtestgames.net<svg class="ic"><use href="#i-link"/></svg></a></div>
-  <p class="match" id="mPt"></p>
-  <div class="rail" id="pt"></div>
-  <p class="stamp s" id="atPt"></p>
+  <section id="g-free">
+   <div class="row-head"><h2>Gratis</h2><div class="chips" id="frChips"></div></div>
+   <article class="hero game-hero" id="frHero"></article>
+   <div class="rail" id="free"></div>
+   <p class="stamp s" id="atFree"></p>
+  </section>
+
+  <section id="g-wl">
+   <div class="row-head"><h2 id="wlTitle">Deseados</h2><div class="heads"><button class="link" id="wlMine" type="button" hidden>Ver los míos</button><button class="link share" id="wlShare" type="button" hidden><svg class="ic"><use href="#i-share"/></svg>Compartir deseados</button></div></div>
+   <div class="game-tools" id="wlTools" hidden>
+    <div class="chips"><button class="chip" id="wlSale" type="button" aria-pressed="false">En oferta</button><button class="chip" id="wlLow" type="button" aria-pressed="false">Mínimo histórico</button></div>
+    <label class="fsel"><span>Precio</span><select id="wlMax"></select></label>
+    <label class="fsel"><span>Orden</span><select id="wlSort"><option value="">Descuento</option><option value="precio">Más barato</option><option value="nombre">Nombre</option></select></label>
+    <div class="game-count"><span class="mut" id="wlCount" aria-live="polite"></span><button class="link" id="wlClear" type="button" hidden>Limpiar filtros</button></div>
+   </div>
+   <div class="wl" id="wl"></div>
+   <p class="stamp s" id="atWl"></p>
+  </section>
+
+  <section id="g-hb">
+   <div class="row-head"><h2>Bundles</h2><a class="link" href="https://www.humblebundle.com/games" target="_blank" rel="noopener">Humble<svg class="ic"><use href="#i-link"/></svg></a></div>
+   <p class="match" id="mHb"></p>
+   <div class="rail" id="hb"></div>
+   <p class="stamp s" id="atHb"></p>
+  </section>
+
+  <section id="g-pt">
+   <div class="row-head"><h2>Playtests</h2><a class="link" href="https://playtestgames.net/#games?status=playtest" target="_blank" rel="noopener">playtestgames.net<svg class="ic"><use href="#i-link"/></svg></a></div>
+   <p class="match" id="mPt"></p>
+   <div class="rail" id="pt"></div>
+   <p class="stamp s" id="atPt"></p>
+  </section>
  </section>
 
   <section id="v-tarjetas" class="view">
@@ -241,6 +256,6 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
 <script src="apps.js?v=20261202-1" defer></script>
 <script src="vendor/cleave-zen.umd.js" defer></script>
 <script src="scanner.js?v=20261202-1" defer></script>
-<script type="module" src="app.js?v=20261227-2"></script>
+<script type="module" src="app.js?v=20261228-1"></script>
 </body>
 </html>
