@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-28T21:07:33.072Z",
+ "checkedAt": "2026-12-29T18:17:39.954Z",
  "stores": {
   "Contimarket": {
    "status": "ok",
@@ -7,9 +7,9 @@
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Tienda Naranja": {
-   "status": "ok",
-   "detail": "36 productos",
-   "since": "2026-12-24T17:26:38.324Z"
+   "status": "error",
+   "detail": "Signal timed out.",
+   "since": "2026-12-29T18:17:39.954Z"
   },
   "Tecnoga": {
    "status": "ok",
@@ -68,7 +68,7 @@
   },
   "Shopping China": {
    "status": "ok",
-   "detail": "192 productos",
+   "detail": "154 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Unicentro": {
@@ -108,7 +108,7 @@
   },
   "Rebuscate": {
    "status": "ok",
-   "detail": "64 productos",
+   "detail": "66 productos",
    "since": "2026-12-02T21:30:18.724Z"
   }
  }
