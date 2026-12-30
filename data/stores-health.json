@@ -1,15 +1,15 @@
 {
- "checkedAt": "2026-12-29T18:17:39.954Z",
+ "checkedAt": "2026-12-30T18:00:05.951Z",
  "stores": {
   "Contimarket": {
-   "status": "ok",
-   "detail": "25 productos",
-   "since": "2026-12-02T21:30:18.724Z"
+   "status": "error",
+   "detail": "sin respuesta en 10 s",
+   "since": "2026-12-30T18:00:05.951Z"
   },
   "Tienda Naranja": {
-   "status": "error",
-   "detail": "Signal timed out.",
-   "since": "2026-12-29T18:17:39.954Z"
+   "status": "ok",
+   "detail": "36 productos",
+   "since": "2026-12-30T18:00:05.951Z"
   },
   "Tecnoga": {
    "status": "ok",
@@ -23,7 +23,7 @@
   },
   "Konext": {
    "status": "ok",
-   "detail": "70 productos",
+   "detail": "68 productos",
    "since": "2026-12-12T03:43:05.852Z"
   },
   "Nissei": {
@@ -68,7 +68,7 @@
   },
   "Shopping China": {
    "status": "ok",
-   "detail": "154 productos",
+   "detail": "192 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Unicentro": {
@@ -83,7 +83,7 @@
   },
   "González Giménez": {
    "status": "ok",
-   "detail": "16 productos",
+   "detail": "15 productos",
    "since": "2026-12-02T21:30:18.724Z"
   },
   "Visuar": {
