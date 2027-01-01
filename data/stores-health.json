@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-31T18:08:48.961Z",
+ "checkedAt": "2027-01-01T18:30:12.761Z",
  "stores": {
   "Contimarket": {
    "status": "error",
@@ -7,9 +7,9 @@
    "since": "2026-12-30T18:00:05.951Z"
   },
   "Tienda Naranja": {
-   "status": "ok",
-   "detail": "36 productos",
-   "since": "2026-12-30T18:00:05.951Z"
+   "status": "blocked",
+   "detail": "503",
+   "since": "2027-01-01T18:30:12.761Z"
   },
   "Tecnoga": {
    "status": "ok",
