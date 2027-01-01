@@ -28,7 +28,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
 <style>
 /* Portada. No usa style.css: un cambio en la app no la rompe, ni al revés.
-   Lima y negro salen de icon.svg. Un solo estilo de botón: negro sobre claro, lima sobre negro. */
+   Lima y negro (icon.svg) son la marca: tapa y cierre. En el medio, cada sección lleva el mismo color que en la app
+   (--green, --blue, --pink y --amber de style.css) y la cabecera toma el de la sección que se está viendo. */
 :root {
   color-scheme: light;
   --lime: #c8f560; --ink: #0f1114; --ink2: #1b1f24; --paper: #f2f5f0; --line: #d5dac6;
@@ -63,13 +64,24 @@ section { padding-block: var(--pad); overflow-x: clip; }
 .btn:hover { background: #2a3037; } .btn:active { transform: scale(.97); }
 .ink .btn { background: var(--lime); color: var(--ink); } .ink .btn:hover { background: #d9ff7c; }
 
+/* Colores de sección, iguales a los de la app */
+.c-buy { --ac: #6dd58c; --on: #0a3818; } .c-game { --ac: #a8c7fa; --on: #062e6f; } .c-cine { --ac: #ffb0cb; --on: #5e1133; } .c-more { --ac: #ffb951; --on: #442b00; }
+.band { background: var(--ac); color: var(--on); } .band ::selection { background: var(--on); color: var(--ac); }
+.band .sub, .band .note { color: inherit; } .band .btn { background: var(--on); } .band .btn:hover { background: color-mix(in srgb, var(--on) 84%, #fff); }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tag { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 13px; margin-bottom: 22px; border-radius: 999px; background: var(--on); color: var(--ac); font-weight: 500; text-decoration: none; }
+.ink .tag { background: #0f5223; color: #c4eed0; }
+.tag:hover { text-decoration: underline; }
+
 /* Cabecera */
-.nav { position: sticky; top: 0; z-index: 5; background: var(--lime); }
-.nav .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
+.nav { position: sticky; top: 0; z-index: 5; background: var(--ac, var(--lime)); transition: background .35s; }
+.nav.c-none { --ac: var(--paper); --on: var(--ink); }
+.nav .wrap { display: flex; align-items: center; gap: 20px; height: 68px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; font: 800 22px var(--display); letter-spacing: -.03em; text-decoration: none; }
 .brand svg { width: 30px; height: 30px; }
-.nav .txt { text-decoration: none; font-weight: 500; font-size: 16px; padding: 10px 0; }
-.nav .txt:hover { text-decoration: underline; }
+.nav nav { display: flex; gap: 2px; }
+.nav .txt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 16px; transition: background .25s, color .25s; }
+.nav .txt:hover { background: rgb(15 17 20 / .1); } .nav .txt[aria-current] { background: var(--on); color: var(--ac); }
 
 /* Búsqueda: la misma acción en la tapa y en el cierre */
 .find { display: flex; gap: 8px; max-width: 600px; margin-top: 30px; padding: 7px; border-radius: 20px; background: #fff; box-shadow: 0 1px 0 rgb(15 17 20 / .12), 0 18px 40px -24px rgb(15 17 20 / .55); }
@@ -94,27 +106,35 @@ h1 { font-size: clamp(38px, 5.5vw, 80px); letter-spacing: -.045em; line-height: 
 .win img { display: block; width: 100%; height: auto; animation: pan 11s 2s cubic-bezier(.45, 0, .25, 1) both; }
 @keyframes pan { 50%, 58% { transform: translateY(-33.1%); } 0%, 100% { transform: none; } }
 
+/* Las cuatro secciones, con su color */
+.idx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.idx a { display: flex; flex-direction: column; min-height: clamp(240px, 23vw, 330px); padding: clamp(18px, 2vw, 30px); background: var(--ac); color: var(--on); text-decoration: none; }
+.idx .ic { width: clamp(34px, 3.4vw, 50px); height: clamp(34px, 3.4vw, 50px); stroke-width: 1.5; transition: transform .35s var(--ease); } .idx a:hover .ic { transform: translateY(-5px); }
+.idx strong { font: 800 clamp(34px, 4.1vw, 62px)/1 var(--display); letter-spacing: -.045em; margin-top: auto; }
+.idx span { margin-top: 10px; line-height: 1.35; min-height: 4.05em; max-width: 24em; } .idx b { display: block; font-weight: 600; }
+.idx a:focus-visible { outline-offset: -8px; }
+
 /* La diferencia: una cuenta que se hace tocando una tienda */
 .t-tabs { position: relative; display: inline-flex; gap: 3px; padding: 4px; margin-top: 28px; border-radius: 16px; background: var(--ink2); max-width: 100%; }
 .t-tab { position: relative; z-index: 1; appearance: none; border: 0; background: none; min-height: 44px; padding: 0 18px; border-radius: 12px; color: var(--mut-ink); font-weight: 500; transition: color var(--tabs-dur) var(--ease); }
 .t-tab:hover { color: #fff; } .t-tab[aria-selected="true"] { color: var(--ink); }
 .t-tabs-pill { position: absolute; z-index: 0; top: 4px; left: 0; height: 44px; width: 0; border-radius: 12px; background: #f2f4ec; transition: transform var(--tabs-dur) var(--ease), width var(--tabs-dur) var(--ease); pointer-events: none; }
 .sum { margin-top: clamp(32px, 4vw, 56px); }
-.big { display: block; font: 800 clamp(58px, 13.6vw, 196px)/.86 var(--display); letter-spacing: -.055em; color: var(--lime); white-space: nowrap; }
+.big { display: block; font: 800 clamp(58px, 13.6vw, 196px)/.86 var(--display); letter-spacing: -.055em; color: var(--ac); white-space: nowrap; }
 .sum p { font-size: clamp(19px, 2vw, 26px); margin-top: 20px; min-height: 2.9em; max-width: 30em; }
 .sum p b { font-weight: 600; }
 .axis { position: relative; height: 64px; margin: 20px 9px 0; }
 .axis::before { content: ""; position: absolute; inset: 31px -9px auto; height: 2px; background: #3a4048; }
 .axis i, .axis u { position: absolute; top: 32px; }
 .axis i { z-index: 1; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #f2f4ec; box-shadow: 0 0 0 3px var(--ink); } .axis .me { z-index: 2; }
-.axis .gap { left: 0; right: 0; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--lime); transform: scaleX(var(--to, 0)); transform-origin: left; transition: transform .7s var(--ease); }
+.axis .gap { left: 0; right: 0; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--ac); transform: scaleX(var(--to, 0)); transform-origin: left; transition: transform .7s var(--ease); }
 .axis .me { width: 0; height: 0; left: 0; right: 0; width: 100%; transform: translateX(calc(var(--to, 0) * 100%)); transition: transform .7s var(--ease); text-decoration: none; }
-.axis .me::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; background: var(--lime); border: 6px solid var(--ink); box-shadow: 0 0 0 2px var(--lime); }
+.axis .me::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; background: var(--ac); border: 6px solid var(--ink); box-shadow: 0 0 0 2px var(--ac); }
 .shops { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 0; list-style: none; }
 .shops button { min-height: 46px; padding: 0 16px; border: 1px solid #3a4048; border-radius: 14px; background: none; font-weight: 500; font-size: 16px; transition: background .2s, color .2s, border-color .2s; }
 .shops button span { color: var(--mut-ink); margin-left: 8px; font-weight: 400; transition: color .2s; }
 .shops button:hover { border-color: #8a929b; }
-.shops button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); } .shops button[aria-pressed="true"] span { color: var(--mut-lime); }
+.shops button[aria-pressed="true"] { background: var(--ac); border-color: var(--ac); color: var(--ink); } .shops button[aria-pressed="true"] span { color: var(--on); }
 #cuanto .note { margin-top: 24px; }
 
 /* Seguimiento */
@@ -123,7 +143,7 @@ h1 { font-size: clamp(38px, 5.5vw, 80px); letter-spacing: -.045em; line-height: 
 .track { position: relative; margin: clamp(32px, 4vw, 56px) 0 0; padding: clamp(20px, 3.4vw, 48px); border-radius: 28px; background: var(--ink); color: #f2f4ec; }
 .track svg { display: block; width: 100%; height: auto; overflow: visible; }
 .track text { font: 500 15px var(--body); fill: var(--mut-ink); }
-.track .hot { fill: var(--lime); font: 800 30px var(--display); letter-spacing: -.03em; }
+.track .hot { fill: var(--ac); font: 800 30px var(--display); letter-spacing: -.03em; }
 .track .line { stroke-dasharray: 1; stroke-dashoffset: 0; }
 .js .track .line { stroke-dashoffset: 1; } .js .track.on .line { stroke-dashoffset: 0; transition: stroke-dashoffset 1.9s cubic-bezier(.5, 0, .3, 1); }
 .js .track .end { opacity: 0; } .js .track.on .end { opacity: 1; transition: opacity .3s 1.75s; }
@@ -133,41 +153,55 @@ h1 { font-size: clamp(38px, 5.5vw, 80px); letter-spacing: -.045em; line-height: 
 .js .t-toast { opacity: 0; transform: translateY(var(--toast-distance)) scale(var(--toast-scale)); filter: blur(var(--toast-blur)); }
 .js .on .t-toast { opacity: 1; transform: none; filter: none; transition: opacity var(--toast-open) var(--ease) 2.1s, transform var(--toast-open) var(--ease) 2.1s, filter var(--toast-open) var(--ease) 2.1s; }
 #seguir .note { margin-top: 14px; }
+.warns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 40px 0 0; padding: 0; list-style: none; }
+.warns li { padding: 9px 15px; border-radius: 999px; background: var(--ac); color: var(--on); font-weight: 500; font-size: 16px; line-height: 1.3; } .warns .lead { background: none; color: inherit; padding-left: 0; font-weight: 600; flex-basis: 100%; font-size: 18px; }
 
 /* El súper, por día */
-#super { background: var(--lime); }
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: clamp(32px, 4vw, 56px) 0 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: clamp(32px, 4vw, 56px) 0 0; padding: 0; list-style: none; border-top: 3px solid var(--on); }
 .week li { padding: 16px 12px 22px 14px; border-left: 1px solid rgb(15 17 20 / .22); display: flex; flex-direction: column; min-height: 250px; }
 .week li:first-child { border-left: 0; }
 .week .d { font-weight: 600; }
 .week .p { font: 800 clamp(34px, 4.2vw, 60px)/1 var(--display); letter-spacing: -.05em; margin-top: auto; }
-.week .s { font-weight: 600; margin-top: 10px; line-height: 1.25; } .week .b { color: var(--mut-lime); font-size: 15px; }
-.week .now { background: var(--ink); color: #fff; } .week .now .p { color: var(--lime); } .week .now .b { color: var(--mut-ink); }
+.week .s { font-weight: 600; margin-top: 10px; line-height: 1.25; } .week .b { font-size: 15px; }
+.week .now { background: var(--on); color: #fff; } .week .now .p { color: var(--ac); }
 .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 28px; }
-.under .note { color: var(--mut-lime); max-width: 46ch; }
+.under .note { max-width: 46ch; }
 .under .find { margin: 0; min-width: 0; flex: 1 1 min(100%, 420px); max-width: 520px; }
 
 /* Juegos */
 .row { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .free { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: clamp(32px, 4vw, 52px) 0 0; padding: 0; list-style: none; }
 .free a { display: block; text-decoration: none; }
-.pic { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: var(--ink2); color: var(--lime); font: 800 22px/1.05 var(--display); letter-spacing: -.02em; text-align: center; }
+.pic { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: var(--on); color: var(--ac); font: 800 22px/1.05 var(--display); letter-spacing: -.02em; text-align: center; }
 .pic span { padding: 12px; } .pic img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
 .free a:hover img { transform: scale(1.03); }
-.free b { display: block; font-weight: 600; margin-top: 12px; line-height: 1.3; } .free small { color: var(--mut-ink); font-size: 15px; }
+.free b { display: block; font-weight: 600; margin-top: 12px; line-height: 1.3; } .free small { font-size: 15px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(24px, 4vw, 56px); margin-top: clamp(44px, 5vw, 72px); padding-top: 26px; border-top: 3px solid var(--on); }
+h3 { font-size: clamp(24px, 2.3vw, 32px); } h3 + p { margin-top: 10px; }
+.trio .find { margin-top: 18px; } .trio .note { margin-top: 10px; }
+.mini { margin: 16px 0 0; padding: 0; list-style: none; } .mini li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: center; padding: 9px 0; line-height: 1.3; }
+.mini .pic { border-radius: 10px; font-size: 13px; aspect-ratio: 2 / 1; } .mini b { display: block; font-weight: 600; } .mini small { font-size: 15px; }
 
-/* Dólar y cine */
-.two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px clamp(40px, 8vw, 128px); }
-.two h2 { font-size: clamp(28px, 3.2vw, 42px); }
-.usd { display: grid; margin-top: 26px; font: 800 clamp(46px, 7vw, 100px)/1.05 var(--display); letter-spacing: -.05em; }
+/* Cine */
+.posters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; margin: clamp(32px, 4vw, 52px) 0 0; padding: 0; list-style: none; }
+.posters .pic { aspect-ratio: 300 / 429; } .posters b { display: block; font-weight: 600; margin-top: 12px; line-height: 1.3; } .posters small { font-size: 15px; }
+
+/* Más */
+.more { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 56px clamp(40px, 7vw, 112px); }
+.codes { display: flex; flex-wrap: wrap; gap: 10px; margin: 32px 0 0; padding: 0; list-style: none; }
+.codes button { min-height: 52px; padding: 0 18px; border: 2px solid var(--on); border-radius: 14px; background: none; font: 800 clamp(18px, 1.7vw, 23px) var(--display); letter-spacing: -.01em; transition: background .2s, color .2s; }
+.codes button:hover, .codes .done { background: var(--on); color: var(--ac); }
+.more .btn { margin-top: 28px; } .more div > h3:not(:first-child) { margin-top: 44px; }
+.offs { margin: 14px 0 0; padding: 0; list-style: none; font-size: 18px; } .offs li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--on) 30%, transparent); } .offs b { font: 800 22px var(--display); }
+
+/* Dólar */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: end; gap: 28px clamp(40px, 8vw, 128px); }
+.usd { display: grid; font: 800 clamp(46px, 7vw, 100px)/1.05 var(--display); letter-spacing: -.05em; }
 .usd label { display: flex; gap: .14em; border-bottom: 3px solid var(--ink); }
 .usd input { width: 100%; min-width: 0; border: 0; background: none; outline: none; padding: 0; letter-spacing: inherit; appearance: textfield; -moz-appearance: textfield; }
 .usd input::-webkit-inner-spin-button { appearance: none; }
 .usd label:focus-within { box-shadow: 0 3px 0 var(--ink); }
 .usd output { margin-top: 8px; } .two .note { margin-top: 14px; }
-.films { margin: 20px 0 0; padding: 0; list-style: none; font: 600 clamp(19px, 1.9vw, 24px)/1.25 var(--display); letter-spacing: -.02em; }
-.films li { padding: 13px 0; border-bottom: 1px solid var(--line); }
-.two .btn { margin-top: 24px; }
 
 /* Cierre */
 .end-find { background: var(--lime); padding-bottom: 40px; }
@@ -177,10 +211,12 @@ h1 { font-size: clamp(38px, 5.5vw, 80px); letter-spacing: -.045em; line-height: 
 footer { background: var(--lime); color: var(--mut-lime); font-size: 14px; padding-bottom: 36px; } footer p { max-width: 80ch; }
 
 @media (max-width: 1000px) {
-  .nav .txt { display: none; }
+  .nav nav { display: none; }
   .week { grid-template-columns: 1fr; } .week li { display: grid; grid-template-columns: 92px 84px 1fr; align-items: baseline; gap: 0 12px; min-height: 0; padding: 12px 14px; border-left: 0; border-bottom: 1px solid rgb(15 17 20 / .22); }
   .week .p { font-size: 32px; margin: 0; } .week .s { margin: 0; } .week .s, .week .b { grid-column: 3; }
-  .free, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .free, .facts, .idx { grid-template-columns: repeat(2, minmax(0, 1fr)); } .idx a { min-height: 210px; }
+  .trio, .more { grid-template-columns: minmax(0, 1fr); }
+  .posters { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * clamp(20px, 4vw, 40px)); padding-inline: clamp(20px, 4vw, 40px); scroll-padding-inline: clamp(20px, 4vw, 40px); scrollbar-width: none; } .posters li { flex: 0 0 min(44vw, 220px); scroll-snap-align: start; }
 }
 @media (max-width: 760px) {
   .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; } .hero .say { padding-block: 32px 40px; }
@@ -221,11 +257,16 @@ footer { background: var(--lime); color: var(--mut-lime); font-size: 14px; paddi
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="glass" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></g></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="glass" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></g></symbol>
+ <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
+ <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a2.5 2.5 0 0 1-4.2 1.2L15 15H9l-2.1 2.2a2.5 2.5 0 0 1-4.2-1.2l-.6-3A5 5 0 0 1 7 7Z"/><path d="M8 10v3M6.5 11.5h3"/><circle cx="16" cy="11" r=".5"/></symbol>
+ <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/><rect x="2.5" y="4.5" width="19" height="15" rx="4"/></symbol>
+</svg>
 
-<header class="nav"><div class="wrap">
+<header class="nav" id="nav"><div class="wrap">
  <a class="brand" href="./"><span data-name></span></a>
- <a class="txt" href="#cuanto">Comparar</a><a class="txt" href="#seguir">Seguir un precio</a><a class="txt" href="#super">Súper por día</a><a class="txt" href="#juegos">Juegos gratis</a>
+ <nav aria-label="Secciones"><a class="txt" data-to="c-buy" href="#cuanto"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Compras</a><a class="txt" data-to="c-game" href="#juegos"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg>Juegos</a><a class="txt" data-to="c-cine" href="#cine"><svg class="ic" aria-hidden="true"><use href="#i-film"/></svg>Cine</a><a class="txt" data-to="c-more" href="#mas"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg>Más</a></nav>
  <a class="btn" href="./#compras">Abrir la app</a>
 </div></header>
 
@@ -243,7 +284,15 @@ footer { background: var(--lime); color: var(--mut-lime); font-size: 14px; paddi
  </div></div>
 </div></section>
 
-<section class="ink" id="cuanto"><div class="wrap">
+<nav class="idx" aria-label="Qué hay en la app">
+ <a class="c-buy" href="#cuanto"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg><strong>Compras</strong><span><b>Más de 20 tiendas</b>Precios, promos con tarjeta y lo que estás siguiendo</span></a>
+ <a class="c-game" href="#juegos"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg><strong>Juegos</strong><span><b id="nFree">Gratis de hoy</b>Tus deseados de Steam, bundles y playtests</span></a>
+ <a class="c-cine" href="#cine"><svg class="ic" aria-hidden="true"><use href="#i-film"/></svg><strong>Cine</strong><span><b id="nCine">Cartelera</b>Salas, horarios y promos con tarjeta</span></a>
+ <a class="c-more" href="#mas"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg><strong>Más</strong><span><b id="nCodes">Códigos de Asphalt</b>Ofertas vigiladas y tus enlaces</span></a>
+</nav>
+
+<section class="ink c-buy" id="cuanto"><div class="wrap">
+ <a class="tag" href="./#compras"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Compras</a>
  <h2>¿Dónde lo ibas a comprar?</h2>
  <div class="t-tabs" role="tablist" aria-label="Producto"><span class="t-tabs-pill" aria-hidden="true"></span>
   <button class="t-tab" role="tab" aria-selected="true" aria-controls="cuenta">Auricular</button><button class="t-tab" role="tab" aria-selected="false" aria-controls="cuenta">Freidora</button><button class="t-tab" role="tab" aria-selected="false" aria-controls="cuenta">PlayStation 5</button>
@@ -256,7 +305,7 @@ footer { background: var(--lime); color: var(--mut-lime); font-size: 14px; paddi
  </div>
 </div></section>
 
-<section id="seguir"><div class="wrap">
+<section class="c-buy" id="seguir"><div class="wrap">
  <div class="split">
   <h2>Si está caro, esperá a que baje</h2>
   <p class="sub">Tocás «Seguir precio» y ponés cuánto querés pagar. Con una cuenta, la app lo revisa cada 3 horas y te avisa en el teléfono. La lista se comparte con un enlace.</p>
@@ -265,16 +314,17 @@ footer { background: var(--lime); color: var(--mut-lime); font-size: 14px; paddi
   <svg viewBox="0 0 1060 330" role="img" aria-label="Ejemplo: el precio empieza en 520.000 guaraníes, sube a 545.000 y termina en 449.000, por debajo de los 460.000 que se querían pagar.">
    <path d="M0 236H1060" stroke="#6b737c" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round"/>
    <text x="0" y="222">Lo que querés pagar: ₲460.000</text>
-   <path class="line" pathLength="1" d="M0 112H250V66H470V136H700V268H1040" fill="none" stroke="var(--lime)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+   <path class="line" pathLength="1" d="M0 112H250V66H470V136H700V268H1040" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
    <text x="0" y="92">₲520.000</text><text class="far" x="262" y="48">₲545.000</text><text class="far" x="482" y="118">₲498.000</text>
-   <g class="end"><circle cx="1040" cy="268" r="11" fill="var(--lime)" stroke="var(--ink)" stroke-width="5"/><text class="hot" x="1052" y="318" text-anchor="end">₲449.000</text></g>
+   <g class="end"><circle cx="1040" cy="268" r="11" fill="var(--ac)" stroke="var(--ink)" stroke-width="5"/><text class="hot" x="1052" y="318" text-anchor="end">₲449.000</text></g>
   </svg>
-  <div class="t-toast"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f1114"/><path d="M16 8v14m0 0-6-6m6 6 6-6" fill="none" stroke="#c8f560" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Llegó a tu precio</b>La cafetera que seguís está a ₲449.000</span></div>
+  <div class="t-toast"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f1114"/><path d="M16 8v14m0 0-6-6m6 6 6-6" fill="none" stroke="#6dd58c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Llegó a tu precio</b>La cafetera que seguís está a ₲449.000</span></div>
  </div>
  <p class="note">Ejemplo con precios inventados.</p>
+ <ul class="warns"><li class="lead">Vos elegís de qué te avisa:</li><li>Bajadas de precio</li><li>Descuentos en locales que seguís</li><li class="c-game">Juegos gratis</li><li class="c-game">Deseados en oferta</li><li class="c-game">Deseados en un bundle</li><li class="c-game">Deseados con demo o playtest</li><li class="c-more">Ofertas vigiladas</li><li class="c-more">Códigos de Asphalt</li></ul>
 </div></section>
 
-<section class="lime" id="super"><div class="wrap">
+<section class="band c-buy" id="super"><div class="wrap">
  <h2>¿Qué día conviene hacer el súper?</h2>
  <ol class="week" id="week">
   <li><span class="d">Lunes</span><span class="p">20%</span><span class="s">Super Real</span><span class="b">con Itaú</span></li>
@@ -291,22 +341,37 @@ footer { background: var(--lime); color: var(--mut-lime); font-size: 14px; paddi
  </div>
 </div></section>
 
-<section class="ink" id="juegos"><div class="wrap">
- <div class="row"><div><h2>Juegos que hoy están gratis</h2><p class="sub">Con tu usuario de Steam también ves tus deseados, con el precio en guaraníes.</p></div><a class="btn" href="./#juegos">Ver todos los juegos</a></div>
+<section class="band c-game" id="juegos"><div class="wrap">
+ <a class="tag" href="./#juegos"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg>Juegos</a>
+ <div class="row"><h2>Juegos que hoy están gratis</h2><a class="btn" href="./#juegos">Ver todos los juegos</a></div>
  <ul class="free" id="free"></ul>
+ <div class="trio">
+  <div><h3>Deseados</h3><p>Poné tu usuario de Steam y ves tu lista en guaraníes: qué está en oferta y qué llegó a su precio más bajo. Tiene que ser pública.</p>
+   <form class="find" action="./#juegos"><input name="steam" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Usuario de Steam" aria-label="Usuario de Steam" required><button class="btn">Ver lista</button></form></div>
+  <div><h3>Bundles</h3><ul class="mini" id="hb"></ul></div>
+  <div><h3>Playtests</h3><ul class="mini" id="pt"></ul></div>
+ </div>
 </div></section>
 
-<section><div class="wrap two">
- <div>
-  <h2>El dólar, al cambio de hoy</h2>
-  <div class="usd"><label><span>US$</span><input id="usd" type="number" inputmode="decimal" min="0" max="99999" step="any" value="100" aria-label="Dólares"></label><output id="pyg" for="usd">₲…</output></div>
-  <p class="note" id="fxAt">Cotización de referencia. En la casa de cambio puede variar.</p>
+<section class="band c-cine" id="cine"><div class="wrap">
+ <a class="tag" href="./#cine"><svg class="ic" aria-hidden="true"><use href="#i-film"/></svg>Cine</a>
+ <div class="row"><h2>Qué dan en el cine</h2><a class="btn" href="./#cine">Ver salas y horarios</a></div>
+ <ul class="posters" id="films"></ul>
+</div></section>
+
+<section class="band c-more" id="mas"><div class="wrap">
+ <a class="tag" href="./#asphalt"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg>Más</a>
+ <div class="more">
+  <div><h2>Códigos de Asphalt</h2><p class="sub">Tocá uno para copiarlo. La app recuerda cuáles ya canjeaste.</p>
+   <ul class="codes" id="codes"></ul><a class="btn" href="./#asphalt">Ver todos los códigos</a></div>
+  <div><h3>En oferta</h3><p>Programas y juegos que la app revisa por vos.</p><ul class="offs" id="offs"></ul>
+   <h3>Tus enlaces</h3><p>Guardás las páginas que más abrís y quedan a un toque.</p></div>
  </div>
- <div>
-  <h2>Qué dan en el cine</h2>
-  <ul class="films" id="films"></ul>
-  <a class="btn" href="./#cine">Ver salas y horarios</a>
- </div>
+</div></section>
+
+<section id="dolar"><div class="wrap two">
+ <div><h2>El dólar, al cambio de hoy</h2><p class="note" id="fxAt">Cotización de referencia. En la casa de cambio puede variar.</p></div>
+ <div class="usd"><label><span>US$</span><input id="usd" type="number" inputmode="decimal" min="0" max="99999" step="any" value="100" aria-label="Dólares"></label><output id="pyg" for="usd">₲…</output></div>
 </div></section>
 
 <section class="lime end-find"><div class="wrap">
@@ -432,28 +497,72 @@ onSeen($('super'), () => json('https://yosoymitxel.github.io/promociones-tarjeta
   $('weekAt').textContent = day(Date.now()); markToday();
 }).catch(() => {}), 0);
 
-/* Si una tapa no carga, queda el nombre de la tienda en su lugar. */
+/* Si una imagen no carga, queda un texto en su lugar. */
+const pic = (src, alt, w, h) => {
+  const box = el('div', { className: 'pic' }), img = el('img', { alt: '', loading: 'lazy', width: w, height: h, onerror: () => box.replaceChildren(el('span', { textContent: alt })) });
+  img.src = src; box.append(img); return box;
+};
+const now = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Asuncion' });
+const live = list => list.filter(i => !i.end || i.end >= now);
+const until = i => i.end ? ', hasta el ' + day(i.end + 'T12:00', { day: 'numeric', month: 'long' }) : '';
+const line = (...kids) => el('li', {}, ...kids), b = t => el('b', { textContent: t }), small = t => el('small', { textContent: t });
+
 json('data/free.json').then(({ items = [] }) => {
-  const now = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Asuncion' });
-  const four = items.filter(g => g.img && (!g.end || g.end >= now)).slice(0, 4);
+  const all = live(items), four = all.filter(g => g.img).slice(0, 4);
   if (!four.length) throw 0;
-  $('free').append(...four.map(g => {
-    const pic = el('div', { className: 'pic' }), img = el('img', { alt: '', loading: 'lazy', width: 300, height: 168, onerror: () => pic.replaceChildren(el('span', { textContent: g.store })) });
-    img.src = g.img; pic.append(img);
-    return el('li', {}, el('a', { href: './#juegos' }, pic, el('b', { textContent: g.title }), el('small', { textContent: g.store + (g.end ? ', hasta el ' + day(g.end + 'T12:00', { day: 'numeric', month: 'long' }) : '') })));
-  }));
-}).catch(() => { $('juegos').hidden = true; });
+  $('nFree').textContent = all.length + ' gratis hoy';
+  $('free').append(...four.map(g => line(el('a', { href: './#juegos' }, pic(g.img, g.store, 300, 168), b(g.title), small(g.store + until(g))))));
+}).catch(() => { $('free').hidden = true; });
+
+const rate = json('data/fx.json');
+Promise.all([json('data/humble.json'), rate.catch(() => ({}))]).then(([{ items = [] }, { PYG }]) => {
+  const list = live(items).slice(0, 3); if (!list.length) throw 0;
+  $('hb').append(...list.map(h => { const usd = +h.price || 0; return line(pic(h.img, 'Bundle', 320, 160), el('div', {}, b(h.name), small(`${h.games.length} juegos${usd ? ' desde ' + (PYG ? gs(usd * PYG) : 'US$ ' + usd) : ''}${until(h)}`))); }));
+}).catch(() => { $('hb').parentNode.hidden = true; });
+
+json('data/playtest.json').then(({ items = [] }) => {
+  const list = items.filter(p => p.status === 'playtest').slice(0, 3); if (!list.length) throw 0;
+  $('pt').append(...list.map(p => line(pic(p.img, 'Playtest', 320, 150), el('div', {}, b(p.name), small('Se puede probar ahora')))));
+}).catch(() => { $('pt').parentNode.hidden = true; });
 
 json('data/cines.json').then(({ movies = [] }) => {
   if (!movies.length) throw 0;
-  $('films').append(...movies.slice(0, 5).map(m => el('li', { textContent: m.title })));
+  const rooms = new Set(movies.flatMap(m => m.at.map(a => a.cine))).size, n = (c, one, many) => c + ' ' + (c === 1 ? one : many);
+  $('nCine').textContent = `${n(movies.length, 'película', 'películas')} en ${n(rooms, 'cine', 'cines')}`;
+  $('films').append(...movies.slice(0, 5).map(m => line(pic(m.img, m.title, 300, 429), b(m.title), small('En ' + n(m.at.length, 'cine', 'cines')))));
 }).catch(() => { $('films').hidden = true; });
 
-json('data/fx.json').then(({ PYG, at }) => {
+json('data/asphalt.json').then(({ codes = [] }) => {
+  if (!codes.length) throw 0;
+  $('nCodes').textContent = codes.length + ' códigos de Asphalt';
+  $('codes').append(...codes.slice(0, 9).map(({ code }) => line(el('button', { type: 'button', textContent: code, ariaLabel: 'Copiar ' + code, onclick: async e => {
+    const t = e.currentTarget;
+    try { await navigator.clipboard.writeText(code); } catch { return; }
+    t.style.minWidth = t.offsetWidth + 'px'; t.textContent = 'Copiado'; t.classList.add('done'); setTimeout(() => { t.textContent = code; t.classList.remove('done'); }, 1400);
+  } }))));
+}).catch(() => { $('codes').hidden = true; });
+
+json('data/watch.json').then(({ items = [] }) => {
+  const on = items.filter(w => w.off); if (!on.length) throw 0;
+  $('offs').append(...on.map(w => line(w.name, b('-' + w.off + '%'))));
+}).catch(() => { $('offs').hidden = true; });
+
+rate.then(({ PYG, at }) => {
   const draw = () => { $('pyg').textContent = gs((+$('usd').value || 0) * PYG); };
   $('usd').oninput = draw; draw();
   $('fxAt').textContent = `Cotización de referencia del ${day(at, { day: 'numeric', month: 'long' })}. En la casa de cambio puede variar.`;
 }).catch(() => { $('pyg').textContent = '₲—'; });
+
+/* La cabecera toma el color de la sección que se está viendo, como en la app. */
+const bar = $('nav'), theme = document.querySelector('meta[name="theme-color"]');
+const paint = s => {
+  const c = ['c-buy', 'c-game', 'c-cine', 'c-more'].find(k => s.classList.contains(k)) || (s.classList.contains('lime') ? '' : 'c-none');
+  bar.className = 'nav ' + c; theme.content = getComputedStyle(bar).getPropertyValue('--ac').trim() || '#c8f560';
+  bar.querySelectorAll('[data-to]').forEach(a => a.dataset.to === c ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+};
+const bands = [...document.querySelectorAll('main > section')]; let seen;
+const spy = () => { const s = bands.findLast(s => s.getBoundingClientRect().top <= 80) || bands[0]; if (s !== seen) paint(seen = s); };
+addEventListener('scroll', spy, { passive: true }); spy();
 </script>
 </body>
 </html>
