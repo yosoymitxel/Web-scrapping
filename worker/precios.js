@@ -37,11 +37,11 @@ footer{margin-top:40px;font-size:13px;color:var(--mut)}`;
 const shell = ({ t, desc, canon, ld, body }) => `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title>
 <meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canon)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Panel PY"><meta property="og:title" content="${esc(t)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Mbovypa"><meta property="og:title" content="${esc(t)}">
 <meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canon)}"><meta name="twitter:card" content="summary">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('')}<style>${CSS}</style></head><body><main>${body}
 <form action="/"><input name="q" placeholder="Buscar otro producto" aria-label="Producto"><button>Buscar</button></form>
-<footer>Panel PY compara precios de tiendas de Paraguay. Datos para IA: <a href="${PANEL}llms.txt">llms.txt</a>.</footer></main></body></html>`;
+<footer>Mbovypa compara precios de tiendas de Paraguay. Datos para IA: <a href="${PANEL}llms.txt">llms.txt</a>.</footer></main></body></html>`;
 
 const related = (origin, slug) => {
   const pool = POPULAR.map(slugOf).filter(s => s !== slug);
@@ -55,12 +55,12 @@ function page(origin, slug, items) {
   const list = items.filter(p => p && p.price > 0 && p.name).sort((a, b) => a.price - b.price);
   const shops = new Set(list.map(p => p.shop));
   const min = list[0]?.price, max = list.at(-1)?.price;
-  const t = list.length ? `${Q} — Precio Paraguay desde ${gs(min)} | Panel PY` : `${Q} — Precios en Paraguay | Panel PY`;
+  const t = list.length ? `${Q} — Precio Paraguay desde ${gs(min)} | Mbovypa` : `${Q} — Precios en Paraguay | Mbovypa`;
   const desc = list.length
     ? `Compará ${list.length} precios de ${Q} en ${shops.size} tiendas de Paraguay: desde ${gs(min)} hasta ${gs(max)}. Actualizado el ${today}.`
     : `Precios de ${Q} en tiendas de Paraguay. Actualizado el ${today}.`;
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Panel PY', item: PANEL },
+    { '@type': 'ListItem', position: 1, name: 'Mbovypa', item: PANEL },
     { '@type': 'ListItem', position: 2, name: 'Precios', item: `${origin}/` },
     { '@type': 'ListItem', position: 3, name: Q, item: canon }] };
   const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: `Precios de ${Q} en Paraguay`, numberOfItems: list.length,
@@ -69,20 +69,20 @@ function page(origin, slug, items) {
       offers: { '@type': 'Offer', price: p.price, priceCurrency: 'PYG', url: safeUrl(p.url) || canon, seller: { '@type': 'Organization', name: p.shop } } } })) };
   const rows = list.slice(0, MAX_ROWS).map(p => `<tr><td>${safeUrl(p.img) ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ''}</td><td>${esc(p.name)}</td><td>${esc(p.shop)}</td>
 <td class="n"><b>${gs(p.price)}</b>${p.old > p.price ? `<br><s>${gs(p.old)}</s>${p.off ? ` −${p.off}%` : ''}` : ''}</td><td>${safeUrl(p.url) ? `<a href="${esc(p.url)}" rel="nofollow noopener">Ver</a>` : ''}</td></tr>`).join('');
-  const body = `<nav class="bc" aria-label="Ruta"><a href="${PANEL}">Panel PY</a> › <a href="${origin}/">Precios</a> › ${esc(Q)}</nav>
+  const body = `<nav class="bc" aria-label="Ruta"><a href="${PANEL}">Mbovypa</a> › <a href="${origin}/">Precios</a> › ${esc(Q)}</nav>
 <h1>${esc(Q)}: precios en Paraguay</h1>
 <p class="sum">${list.length ? `El más barato es <b>${esc(list[0].name)}</b> en ${esc(list[0].shop)} a ${gs(min)}. ${list.length} resultados en ${shops.size} tiendas, de menor a mayor precio.${list.length > MAX_ROWS ? ` Se muestran los ${MAX_ROWS} más baratos.` : ''}` : 'Ninguna tienda tiene este producto ahora.'} Actualizado el ${today}.</p>
 ${list.length ? `<div class="k"><div><b>${gs(min)}</b><span>Precio más bajo</span></div><div><b>${gs(max)}</b><span>Precio más alto</span></div><div><b>${shops.size}</b><span>Tiendas</span></div></div>
 <div class="t"><table><thead><tr><th><span hidden>Foto</span></th><th>Producto</th><th>Tienda</th><th>Precio</th><th><span hidden>Enlace</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
-<p><a href="${PANEL}?q=${encodeURIComponent(q)}#compras">Seguir este precio en Panel PY</a></p>
+<p><a href="${PANEL}?q=${encodeURIComponent(q)}#compras">Seguir este precio en Mbovypa</a></p>
 <h2>Otras búsquedas</h2><ul class="rel">${related(origin, slug)}</ul>`;
   return shell({ t, desc, canon, ld: list.length ? [crumbs, itemList] : [crumbs], body });
 }
 
 const home = origin => shell({
-  t: 'Precios de productos en Paraguay | Panel PY', canon: `${origin}/`,
+  t: 'Precios de productos en Paraguay | Mbovypa', canon: `${origin}/`,
   desc: 'Compará precios de tecnología y electrodomésticos en más de 20 tiendas de Paraguay, en guaraníes y de menor a mayor.',
-  ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Panel PY', url: `${origin}/`,
+  ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Mbovypa', url: `${origin}/`,
     potentialAction: { '@type': 'SearchAction', target: `${origin}/?q={q}`, 'query-input': 'required name=q' } }],
   body: `<h1>Precios de productos en Paraguay</h1><p class="sum">Más de 20 tiendas, en guaraníes y de menor a mayor precio.</p>
 <h2>Más buscados</h2><ul class="rel">${POPULAR.map(q => `<li><a href="${origin}/p/${slugOf(q)}">${esc(title(q))}</a></li>`).join('')}</ul>`,

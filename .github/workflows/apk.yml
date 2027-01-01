@@ -1,4 +1,4 @@
-# APK de Panel: una app Android (Capacitor) que abre https://yosoymitxel.github.io/Web-scrapping/
+# APK de Mbovypa: una app Android (Capacitor) que abre https://yosoymitxel.github.io/Web-scrapping/
 # Carga el sitio publicado, así que se actualiza sola con cada cambio de la web; el APK solo se
 # vuelve a compilar al tocar este archivo o a mano (Actions → APK → Run workflow).
 # Firma: secretos ANDROID_KEYSTORE_B64 y ANDROID_KEYSTORE_PASSWORD (alias "app"). Sin ellos se firma
@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 env:
-  APP_NAME: Panel
+  APP_NAME: Mbovypa
   APP_ID: py.yosoymitxel.panel
   APP_URL: https://yosoymitxel.github.io/Web-scrapping/
   APK_FILE: panel.apk
@@ -73,5 +73,5 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Panel 1.0.${{ github.run_number }}
+          name: Mbovypa 1.0.${{ github.run_number }}
           files: ${{ env.APK_FILE }}

@@ -1,7 +1,7 @@
 // Avisos push del panel: muestra la notificación y abre la pestaña que corresponde.
 self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.title || 'Panel', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Mbovypa', {
     body: d.body || '', tag: d.tag, data: { url: d.url || './' }, icon: 'icon.svg', badge: 'icon.svg',
   }));
 });
