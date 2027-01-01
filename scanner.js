@@ -1,4 +1,4 @@
-// Escáner de código de barras compartido por Panel y Compra.
+// Escáner de código de barras compartido por Mbovypa y Compra.
 // Lee con la cámara (BarcodeDetector del navegador; si no está, la librería barcode-detector con
 // zxing-wasm, servida desde vendor/) y busca el producto en la función "barcode" (Rebuscate y,
 // si no está, Open Food Facts). Uso: yxScan.open({ accent, offerAction, mainAction }).

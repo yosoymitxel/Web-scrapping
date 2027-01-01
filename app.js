@@ -154,7 +154,7 @@ const syncURL = () => {
   const qs = p.toString();
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (ficha || '#' + HASH[curView]));
   const what = p.get('q') || p.get('juego') || p.get('local') || p.get('genero') || p.get('cadena');
-  document.title = (what ? what + ' · ' : '') + TITLES[curView] + ' · Panel';
+  document.title = (what ? what + ' · ' : '') + TITLES[curView] + ' · Mbovypa';
 };
 const share = async (data, done = 'Enlace copiado') => {
   try {
@@ -1795,7 +1795,7 @@ const clearProductQuery = () => {
   $('plinks').innerHTML = '';
   syncURL();
 };
-// Escanear un código de barras: precios en tiendas (Rebuscate), seguir uno o buscarlo en el Panel.
+// Escanear un código de barras: precios en tiendas (Rebuscate), seguir uno o buscarlo en Mbovypa.
 $('pScan').onclick = () => {
   if (!window.yxScan) return toast('El escáner todavía está cargando', { type: 'err' });
   const css = getComputedStyle(document.documentElement);

@@ -1,13 +1,13 @@
-// Selector común de las 4 apps (Panel, Compra, Promos, Cines). Cada sitio pone
+// Selector común de las 4 apps (Mbovypa, Compra, Hoy con Tarjeta, Cines). Cada sitio pone
 // <button data-apps></button> donde quiera el botón y carga este script.
 // Un solo archivo: los nombres, el orden y los colores son iguales en todas.
 (() => {
   const BASE = 'https://yosoymitxel.github.io/';
   const APK = (repo, file) => 'https://github.com/yosoymitxel/' + repo + '/releases/latest/download/' + file + '.apk';
   const APPS = [
-    { id: 'panel', name: 'Panel', desc: 'Precios en tiendas, juegos y avisos', url: BASE + 'Web-scrapping/', path: '/Web-scrapping', color: '#4c8df6', apk: APK('Web-scrapping', 'panel') },
+    { id: 'panel', name: 'Mbovypa', desc: 'Precios en tiendas, juegos y avisos', url: BASE + 'Web-scrapping/', path: '/Web-scrapping', color: '#4c8df6', apk: APK('Web-scrapping', 'panel') },
     { id: 'compra', name: 'Compra', desc: 'Lista y calculadora con descuentos', url: BASE + 'calculadora-para-descuentos/', path: '/calculadora-para-descuentos', color: '#2fa35a', apk: APK('calculadora-para-descuentos', 'compra') },
-    { id: 'promos', name: 'Promos', desc: 'Descuentos con tarjeta por banco', url: BASE + 'promociones-tarjetas-bancos-paraguay-py/', path: '/promociones-tarjetas-bancos-paraguay-py', color: '#d99a1e', apk: APK('promociones-tarjetas-bancos-paraguay-py', 'promos') },
+    { id: 'promos', name: 'Hoy con Tarjeta', desc: 'Descuentos con tarjeta por banco', url: BASE + 'promociones-tarjetas-bancos-paraguay-py/', path: '/promociones-tarjetas-bancos-paraguay-py', color: '#d99a1e', apk: APK('promociones-tarjetas-bancos-paraguay-py', 'promos') },
     { id: 'cines', name: 'Cines', desc: 'Cartelera, salas y horarios', url: BASE + 'cines.com.py/', path: '/cines.com.py', color: '#d0547e', apk: APK('cines.com.py', 'cines') },
   ];
   const here = APPS.find(a => location.pathname.startsWith(a.path))?.id || '';
