@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<!-- NOMBRE: está solo en estas tres líneas. El resto de la página lo toma de application-name. -->
+<meta name="application-name" content="Panel">
+<title>Panel: qué hace y cómo se usa</title>
+<meta property="og:title" content="Panel: mirá cuánto sale en las otras tiendas">
+<!-- /NOMBRE -->
+<meta name="description" content="Buscás un producto y ves su precio en tiendas de Paraguay. Si lo seguís, te avisa cuando baja. También promos con tarjeta, juegos gratis, cine y dólar.">
+<meta property="og:description" content="Buscás un producto y ves su precio en tiendas de Paraguay. Si lo seguís, te avisa cuando baja.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PY">
+<meta property="og:url" content="https://yosoymitxel.github.io/Web-scrapping/acerca.html">
+<meta property="og:image" content="https://yosoymitxel.github.io/Web-scrapping/acerca.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="El mismo auricular con su precio en varias tiendas de Paraguay, de menor a mayor.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://yosoymitxel.github.io/Web-scrapping/acerca.html">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f9ff" media="(prefers-color-scheme: light)">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=20270101-1">
+<style>
+/* Portada. Usa los colores y controles de style.css; cada bloque lleva el tono de su pestaña en la app. */
+:root { --ac: var(--green); --ac-tx: var(--green-on); --ac-c: var(--green-c); --ac-onc: var(--green-onc); }
+body { font-size: 17px; }
+.bar { justify-content: space-between; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+.brand img { width: 28px; height: 28px; }
+main { padding-top: 0; padding-bottom: 72px; }
+h1 { font-size: clamp(38px, 6.4vw, 74px); letter-spacing: -.04em; line-height: .98; text-wrap: balance; }
+h2 { font-size: clamp(28px, 4.2vw, 46px); letter-spacing: -.03em; text-wrap: balance; }
+main p { max-width: 58ch; text-wrap: pretty; }
+.lead { color: var(--mut); font-size: clamp(17px, 1.6vw, 20px); margin: 20px 0 28px; }
+.open { padding: clamp(36px, 7vw, 88px) 0 0; }
+.find { display: flex; gap: 10px; max-width: 720px; }
+.find .search { flex: 1; }
+.find .btn { border-radius: 18px; padding-inline: 28px; }
+.find + .chips { margin-top: 12px; }
+
+.same { margin-top: clamp(44px, 6vw, 72px); }
+.same h2 { font-size: clamp(20px, 2.2vw, 26px); letter-spacing: -.02em; line-height: 1.15; }
+.same .gap { color: var(--ac); }
+.bars { list-style: none; margin: 20px 0 14px; padding: 0; }
+.bars li { display: grid; grid-template-columns: 148px 1fr 96px; align-items: center; gap: 16px; min-height: 36px; font-size: 15px; }
+.bars i { height: 12px; border-radius: 3px; background: var(--s3); transform: scaleX(var(--w)); transform-origin: left; animation: grow .7s var(--ease-out) backwards; }
+.bars b { font-weight: 500; text-align: right; }
+.bars li:first-child i { background: var(--ac); }
+.bars li:first-child { font-weight: 600; }
+.bars li:first-child b { font-weight: 600; color: var(--ac); }
+@keyframes grow { from { transform: scaleX(0); } }
+.note { color: var(--mut); font-size: 14px; margin: 0; } .same .note { max-width: none; } .note .link { min-height: 0; }
+
+.part { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px clamp(32px, 6vw, 88px); align-items: center; margin-top: clamp(88px, 11vw, 152px); }
+.part p { margin: 16px 0 0; color: var(--mut); }
+.part .btn, .part .find { margin-top: 24px; } .part .find .btn { margin-top: 0; }
+.wide { grid-template-columns: 1fr; }
+.games { --ac: var(--blue); --ac-tx: var(--blue-on); --ac-c: var(--blue-c); --ac-onc: var(--blue-onc); }
+.daily { --ac: var(--pink); --ac-tx: var(--pink-on); --ac-c: var(--pink-c); --ac-onc: var(--pink-onc); align-items: start; }
+
+.follow { background: var(--s1); border-radius: 24px; padding: clamp(18px, 3vw, 28px); margin: 0; }
+.follow svg { display: block; width: 100%; height: auto; overflow: visible; }
+.follow text { font: 500 13px var(--body); fill: var(--mut); }
+.follow .now { fill: var(--ac); font-weight: 600; }
+.ping { display: flex; gap: 12px; align-items: center; background: var(--s2); border-radius: 16px; padding: 12px 14px; margin-top: 18px; font-size: 15px; line-height: 1.35; }
+.ping img { width: 32px; height: 32px; }
+.ping b { display: block; font-weight: 600; }
+.follow figcaption { color: var(--mut); font-size: 13px; margin-top: 12px; }
+
+.free { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; min-height: 170px; }
+.free a { display: block; }
+.free img { display: block; width: 100%; height: auto; aspect-ratio: 460 / 215; object-fit: cover; border-radius: 12px; background: var(--s2); }
+.free b { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; margin-top: 10px; }
+.free small { color: var(--mut); font-size: 14px; }
+.free a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+.usd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; font: 800 clamp(30px, 4.4vw, 52px) var(--display); letter-spacing: -.03em; margin-top: 20px; }
+.usd label { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--ac); }
+.usd input { width: 4.2ch; border: 0; background: none; outline: none; padding: 4px 0; font: inherit; letter-spacing: inherit; color: var(--ac); appearance: textfield; -moz-appearance: textfield; }
+.usd input::-webkit-inner-spin-button { appearance: none; }
+.usd label:focus-within { box-shadow: 0 2px 0 var(--ac); }
+.films { list-style: none; margin: 16px 0 0; padding: 0; }
+.films li { padding: 10px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
+
+main .plain { margin-top: clamp(64px, 7vw, 96px); border-top: 1px solid var(--line); padding-top: clamp(40px, 5vw, 64px); align-items: start; }
+.plain ul { margin: 0; padding: 0; list-style: none; }
+.plain li { padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--mut); }
+.plain li:first-child { padding-top: 0; }
+.plain li b { color: var(--tx); font-weight: 600; }
+.plain a:not(.btn), footer a { color: var(--tx); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--mut); }
+footer { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; color: var(--mut); font-size: 14px; }
+footer p { max-width: 72ch; }
+
+@media (max-width: 760px) {
+  .find { flex-wrap: wrap; } .find .search { flex-basis: 100%; } .find .btn { width: 100%; min-height: 52px; }
+  .part { grid-template-columns: 1fr; }
+  .bars li { grid-template-columns: 104px 1fr 78px; gap: 10px; min-height: 30px; font-size: 14px; }
+  .follow text { font-size: 20px; }
+  .free { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; min-height: 300px; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+ <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28"><span data-name>Inicio</span></a>
+ <a class="btn sm" href="./#compras">Abrir la app</a>
+</div></header>
+
+<main>
+ <section class="open">
+  <h1>Antes de comprar, mirá cuánto sale en las otras tiendas</h1>
+  <p class="lead">Escribís el producto una vez y ves lo que piden más de 20 tiendas de Paraguay, en guaraníes.</p>
+  <form class="find" action="./#compras" role="search">
+   <label class="search big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Producto, marca o modelo" aria-label="Producto que querés comparar" required></label>
+   <button class="btn">Ver precios</button>
+  </form>
+  <div class="chips" aria-label="Ejemplos"><a class="chip" href="./?q=freidora+de+aire#compras">freidora de aire</a><a class="chip" href="./?q=smart+tv+50#compras">smart tv 50</a><a class="chip" href="./?q=notebook+lenovo#compras">notebook lenovo</a></div>
+
+  <div class="same" id="same">
+   <h2>El mismo auricular en <span id="nShops">13</span> tiendas: <span class="gap">₲<span id="gap">130.534</span></span> entre la más barata y la más cara</h2>
+   <ol class="bars" id="bars">
+    <li style="--w:0.754"><span>GenZ</span><i></i><b>₲399.466</b></li>
+    <li style="--w:0.783"><span>Nissei</span><i></i><b>₲415.000</b></li>
+    <li style="--w:0.785"><span>Cellshop</span><i></i><b>₲416.256</b></li>
+    <li style="--w:0.791"><span>Bristol</span><i></i><b>₲419.000</b></li>
+    <li style="--w:0.791"><span>Avanza</span><i></i><b>₲419.000</b></li>
+    <li style="--w:0.792"><span>Tecnostore</span><i></i><b>₲420.000</b></li>
+    <li style="--w:0.842"><span>Contimarket</span><i></i><b>₲446.200</b></li>
+    <li style="--w:0.864"><span>Tienda Naranja</span><i></i><b>₲458.000</b></li>
+    <li style="--w:0.868"><span>Visuar</span><i></i><b>₲460.000</b></li>
+    <li style="--w:0.868"><span>Tienda Movil</span><i></i><b>₲460.000</b></li>
+    <li style="--w:0.877"><span>Umarket</span><i></i><b>₲465.000</b></li>
+    <li style="--w:0.880"><span>PC House</span><i></i><b>₲466.500</b></li>
+    <li style="--w:1.000"><span>Alex</span><i></i><b>₲530.000</b></li>
+   </ol>
+   <p class="note">Redmi Buds 8 Pro, el precio más bajo que la app encontró en cada tienda el <span id="barsAt">1 de enero de 2027</span>. <a class="link" href="./?q=redmi+buds+8+pro&amp;estricta=1#compras">Ver esta búsqueda</a></p>
+  </div>
+ </section>
+
+ <section class="part">
+  <div>
+   <h2>Si hoy está caro, dejalo en seguimiento</h2>
+   <p>Tocás «Seguir precio» y ponés cuánto querés pagar. Con una cuenta, se revisa cada 3 horas y te llega un aviso al teléfono cuando baja.</p>
+   <p>También ves si otra tienda tiene el mismo modelo más barato. La lista se puede compartir con un enlace.</p>
+  </div>
+  <figure class="follow">
+   <svg viewBox="0 0 480 180" role="img" aria-label="Ejemplo: un precio que empieza en 520.000 guaraníes, sube a 545.000 y baja a 449.000, por debajo del objetivo de 460.000.">
+    <path d="M0 128H480" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="3 6"/>
+    <path d="M0 62H110V34H220V70H330V146H468" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="468" cy="146" r="6" fill="var(--ac)"/>
+    <text x="0" y="50">₲520.000</text><text x="0" y="120">Tu objetivo: ₲460.000</text><text class="now" x="480" y="172" text-anchor="end">₲449.000</text>
+   </svg>
+   <div class="ping"><img src="icon.svg" alt="" width="32" height="32"><span><b>Llegó a tu precio</b>La cafetera que seguís está a ₲449.000</span></div>
+   <figcaption>Ejemplo con precios inventados.</figcaption>
+  </figure>
+ </section>
+
+ <section class="part wide">
+  <div>
+   <h2>¿Con qué tarjeta te conviene pagar ahí?</h2>
+   <p>Escribí el local y salen los descuentos, reintegros y cuotas de cada banco, con sus días. Si marcás tus tarjetas, las demás quedan al final.</p>
+   <form class="find" action="./#compras">
+    <input type="hidden" name="area" value="promos">
+    <label class="search big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg><input name="local" type="search" enterkeyhint="search" autocomplete="off" placeholder="Local, banco o tarjeta" aria-label="Local donde vas a comprar" required></label>
+    <button class="btn">Ver promos</button>
+   </form>
+   <div class="chips" aria-label="Ejemplos"><a class="chip" href="./?area=promos&amp;local=Farmacenter#compras">Farmacenter</a><a class="chip" href="./?area=promos&amp;local=Casa+Rica#compras">Casa Rica</a><a class="chip" href="./?area=promos&amp;local=Biggie#compras">Biggie</a></div>
+  </div>
+ </section>
+
+ <section class="part wide games">
+  <div>
+   <h2>Juegos que hoy están gratis</h2>
+   <p>Los de Steam y Epic van primero. Con tu usuario de Steam también ves tus deseados, con el precio en guaraníes y los que están en oferta.</p>
+  </div>
+  <ul class="free" id="free"></ul>
+  <div><a class="btn" style="margin-top:0" href="./#juegos">Ver todos los juegos</a></div>
+ </section>
+
+ <section class="part daily">
+  <div>
+   <h2>El dólar, mientras mirás precios</h2>
+   <div class="usd"><label><span>US$</span><input id="usd" type="number" inputmode="decimal" min="0" max="99999" step="any" value="100" aria-label="Dólares"></label><output id="pyg" for="usd" aria-live="polite">₲…</output></div>
+   <p class="note" id="fxAt">Cotización de referencia. En la casa de cambio puede variar.</p>
+  </div>
+  <div>
+   <h2>Y qué dan en el cine</h2>
+   <ul class="films" id="films"></ul>
+   <a class="btn" href="./#cine">Ver horarios</a>
+  </div>
+ </section>
+
+ <section class="part plain">
+  <div>
+   <h2>Buscá sin crear cuenta</h2>
+   <a class="btn" href="./#compras">Abrir la app</a>
+  </div>
+  <ul>
+   <li><b>Sin cuenta</b> buscás, filtrás y seguís precios. Todo queda guardado en ese navegador.</li>
+   <li><b>Con cuenta</b> te llegan los avisos y tenés lo mismo en el teléfono y en la computadora.</li>
+   <li><b>En Android</b> también está <a href="https://github.com/yosoymitxel/Web-scrapping/releases/latest/download/panel.apk">como app (APK)</a>. En iPhone, agregala a la pantalla de inicio desde Safari.</li>
+   <li><b>¿Usás una IA para comprar?</b> Pasale <a href="llms.html">esta guía</a> y puede consultar los mismos precios.</li>
+  </ul>
+ </section>
+</main>
+
+<footer><p>Proyecto independiente, sin relación con las tiendas, bancos, cines y marcas que aparecen. Los precios los publica cada tienda y pueden cambiar: confirmalo en su página antes de pagar.</p></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const gs = n => Math.round(n).toLocaleString('es-PY');
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const json = (url, ms = 20000) => fetch(url, { signal: AbortSignal.timeout(ms) }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+const day = (d, o = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(d).toLocaleDateString('es-PY', { timeZone: 'America/Asuncion', ...o });
+
+const name = document.querySelector('meta[name="application-name"]').content;
+document.querySelectorAll('[data-name]').forEach(e => { e.textContent = name; });
+
+// El HTML trae una lista real con su fecha; si la búsqueda contesta, se cambia por la de hoy.
+json('https://uxhftljmnljmtyynzyie.supabase.co/functions/v1/products?q=redmi%20buds%208%20pro').then(list => {
+  const best = new Map();
+  for (const p of list) if (/redmi buds 8 pro/i.test(p.name) && p.price > 0 && !(best.get(p.shop) <= p.price)) best.set(p.shop, p.price);
+  const rows = [...best].sort((a, b) => a[1] - b[1]).slice(0, 13);
+  if (rows.length < 5) return;
+  const min = rows[0][1], max = rows.at(-1)[1];
+  $('bars').replaceChildren(...rows.map(([shop, price]) => {
+    const li = el('li', {}, el('span', { textContent: shop }), el('i'), el('b', { textContent: '₲' + gs(price) }));
+    li.style.setProperty('--w', (price / max).toFixed(3));
+    return li;
+  }));
+  $('nShops').textContent = rows.length; $('gap').textContent = gs(max - min); $('barsAt').textContent = day(Date.now());
+}).catch(() => {});
+
+json('data/free.json').then(({ items = [] }) => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Asuncion' });
+  const four = items.filter(g => g.img && (!g.end || g.end >= today)).slice(0, 4);
+  if (!four.length) throw 0;
+  $('free').append(...four.map(g => el('li', {}, el('a', { href: './#juegos' },
+    el('img', { src: g.img, alt: '', loading: 'lazy', width: 460, height: 215, onerror() { this.removeAttribute('src'); } }),
+    el('b', { textContent: g.title }),
+    el('small', { textContent: g.store + (g.end ? ', hasta el ' + day(g.end + 'T12:00', { day: 'numeric', month: 'long' }) : '') })))));
+}).catch(() => { $('free').hidden = true; });
+
+json('data/cines.json').then(({ movies = [] }) => {
+  if (!movies.length) throw 0;
+  $('films').append(...movies.slice(0, 5).map(m => el('li', { textContent: m.title })));
+}).catch(() => { $('films').hidden = true; });
+
+json('data/fx.json').then(({ PYG, at }) => {
+  const draw = () => { $('pyg').textContent = '₲' + gs((+$('usd').value || 0) * PYG); };
+  $('usd').oninput = draw; draw();
+  $('fxAt').textContent = `Cotización de referencia del ${day(at, { day: 'numeric', month: 'long' })}. En la casa de cambio puede variar.`;
+}).catch(() => { $('pyg').textContent = '₲—'; });
+</script>
+</body>
+</html>

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261228-2">
+<link rel="stylesheet" href="style.css?v=20270101-1">
 <script>/* Enlaces del correo (contraseña, confirmación): una sola pantalla de cuenta para Panel y Compra. */
 if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.replace('cuenta.html' + location.hash);</script>
 </head>
@@ -72,6 +72,9 @@ if (/(^#|&)(access_token|error_code|error)=/.test(location.hash)) location.repla
  </div>
 </header>
 
+<p class="first-visit" id="firstVisit" hidden><a class="link" href="acerca.html">¿Primera vez? Mirá todo lo que hace</a></p>
+<script>/* Solo para quien entra de cero: sin enlace a una sección y sin nada guardado de la app. */
+try { if (!location.search && !location.hash && !Object.keys(localStorage).some(k => k.startsWith('panel.'))) document.getElementById('firstVisit').hidden = false; } catch {}</script>
 <main>
  <section id="v-cine" class="view">
   <div class="row-head first"><h2>Cartelera</h2><div class="tools"><button class="link share" type="button" data-share><svg class="ic"><use href="#i-share"/></svg>Compartir</button><a class="link" href="https://www.cines.com.py/" target="_blank" rel="noopener">cines.com.py<svg class="ic"><use href="#i-link"/></svg></a></div></div>

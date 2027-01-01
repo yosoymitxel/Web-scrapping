@@ -2,6 +2,8 @@
 
 **https://yosoymitxel.github.io/Web-scrapping/**
 
+Portada que cuenta qué hace: `acerca.html` (el nombre de la app está solo en el bloque NOMBRE de su `<head>`; la imagen para compartir es `acerca.jpg`).
+
 | Pestaña | Qué hace | Fuente |
 |---|---|---|
 | Asphalt | Códigos vigentes; «Canjear» copia y abre el canje | PocketGamer → Gameloft |
